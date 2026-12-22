@@ -183,7 +183,7 @@ void ClearClientCustomRoles()
 int N_RegisterCustomRole(Handle plugin, int numParams)
 {
 	if(numParams<24)
-	{PrintToServer("[TCR] Error - N_RegisterCustomRole failed due to an insufficient amount of paramaters!"); return -1;}
+	{PrintToServer("[TCR] Error - N_RegisterCustomRole failed due to an insufficient amount of parameters!"); return -1;}
 	
 	//define variables
 	char id[32];
