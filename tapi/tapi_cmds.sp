@@ -95,10 +95,14 @@ Action Cmd_GetRoleID(int client, int args)
 {
 	if(args == 0)
 	{
-		if(client==0)
-			PrintToConsole(client, "Source client of this command can not be the server."); return Plugin_Handled;
-		else if(!IsClientInGame(client))
-			PrintToConsole(client, "Source client of this command instance is invalid."); return Plugin_Handled;
+		if(client==0) {
+			PrintToConsole(client, "Source client of this command can not be the server.");
+			return Plugin_Handled;
+		}
+		else if(!IsClientInGame(client)) {
+			PrintToConsole(client, "Source client of this command instance is invalid.");
+			return Plugin_Handled;
+		}
 		
 		int role = GetClientRoleID(client);
 		if(role < 0 || role > 5)
@@ -121,10 +125,14 @@ Action Cmd_GetRole(int client, int args)
 {
 	if(args == 0)
 	{
-		if(client==0)
-			PrintToConsole(client, "Source client of this command can not be the server."); return Plugin_Handled;
-		else if(!IsClientInGame(client))
-			PrintToConsole(client, "Source client of this command instance is invalid."); return Plugin_Handled;
+		if(client==0) {
+			PrintToConsole(client, "Source client of this command can not be the server.");
+			return Plugin_Handled;
+		}
+		else if(!IsClientInGame(client)) {
+			PrintToConsole(client, "Source client of this command instance is invalid.");
+			return Plugin_Handled;
+		}
 		
 		int role = GetClientRole(client);
 		if(role < 0 || role > 7)
