@@ -4,96 +4,99 @@
 	{
 		"Offsets"
 		{
+			"DetectPlatform"
+			{
+				"linux"		"0"
+				"windows"	"1"
+			}
 			"PlayerRole"
 			{
-				"windows"	"0x11EC"
+				"linux"	    "0x1204"
+                "windows"	"0x11F0"
 			}
 			"PlayerIsZombie"
 			{
-				"windows"	"0x12A8‬"
+				"linux"	    "0x12D1‬"
+				"windows"	"0x12BD"
 			}
 			"PlayerKarma"
 			{
-				"windows"	"0x12B0‬"
+				"linux"	    "0x12D8‬"
+				"windows"	"0x12C4"
 			}
 			"PlayerCorrectKills"
 			{
-				"windows"	"0x11c4"
+				"linux"	    "0x11D8"
+				"windows"	"0x11C4"
 			}
 			"PlayerIncorrectKills"
 			{
-				"windows"	"0x11c8"
+				"linux"	    "0x11DC"
+				"windows"	"0x11C8"
 			}
 			"PlayerKillCount"
 			{
-				"windows"	"0x1398"
+				"linux"	    "0x13C0"
+				"windows"	"0x13AC"
 			}
 		}
-		
 		"Signatures"
 		{
-			"PlayerUpdateRole"
-			{
-				"library"	"server"
-				"windows"	"\x55\x8B\xEC\x53\x56\x8B\xF1\x57\x8B\x86"
-			}
-			"PlayerAddAbility"
-            {
-                "library"	"server"
-                "windows"	"\x55\x8B\xEC\x53\x8B\x5D\x2A\x56\x8B\xF1\x33\xC9\x57"
-            }
-			"PlayerResetAbilities"
-            {
-                "library"	"server"
-                "windows"	"\x55\x8B\xEC\x51\x53\x8B\xD9\x56\x57\x8B\x8B\x2A\x2A\x2A\x2A\xE8\x2A\x2A\x2A\x2A\xC7\x45\xFC\x00\x00\x00\x00\x33\xF6\x0F\x1F\x00\x8D\xBB\x2A\x2A\x2A\x2A\x03\xFE\x8D\x4D\xFC\x8B\x07\x3B\x01\x2A\x2A\x57\x8B\xCB\xE8\x2A\x2A\x2A\x2A\xC7\x07\x00\x00\x00\x00\x83\xC6\x04\x83\xFE\x0C"
-            }
-			"PlayerAddGadget"
-            {
-                "library"	"server"
-                "windows"	"\x55\x8B\xEC\x53\x8B\x5D\x2A\x33\xD2\x56\x8B\xF1\x57"
-            }
-			"PlayerResetGadgets"
-            {
-                "library"	"server"
-                "windows"	"\x55\x8B\xEC\x51\x53\x8B\xD9\x56\x57\x8B\x8B\x2A\x2A\x2A\x2A\xE8\x2A\x2A\x2A\x2A\xC7\x45\xFC\x00\x00\x00\x00\x33\xF6\x0F\x1F\x00\x8D\xBB\x2A\x2A\x2A\x2A\x03\xFE\x8D\x4D\xFC\x8B\x07\x3B\x01\x2A\x2A\x57\x8B\xCB\xE8\x2A\x2A\x2A\x2A\xC7\x07\x00\x00\x00\x00\x83\xC6\x04\x83\xFE\x08"
-            }
-			"PlayerDisguiseActivated"
-            {
-                "library"	"server"
-                "windows"	"\x0F\xB6\x03\x8D\x4D\xFF\xC6\x45\xFF\x01\x3A\x01\x75\x04\x33\xC0\xEB\x05\x1B\xC0\x2A\x83\xC8\x01"
-            }
-			"PlayerDisguiseDeactivated"
-            {
-                "library"	"server"
-                "windows"	"\x55\x8B\xEC\x83\xEC\x24\x56\x57\x8B\xF9\x8D\x4D\xDC\x8B\x77\x04\xE8\x2A\x2A\x2A\x2A\x56\x8D\x4D\xDC"
-            }
-			"PseudoNameWrite"
-            {
-                "library" 	"server"
-                "windows"	"\x89\x84\x9E\x70\x08\x00\x00\x8D\x8B\x3E\x02\x00\x00\x8B\x04\x8E\x8D\x0C\x8E\x3B\x87\xD0\x11\x00\x00"
-            }
-			"GetClientPseudoName"
-            {
-                "library"	"server"
-                "windows"	"\x55\x8B\xEC\x8B\x55\x08\x33\xC0\x81\xC1\xBC\x05\x00\x00\x66\x90"
-            }
-			"EndRound"
+            "CTreasonPlayer::UpdatePlayerAppearance"
             {
                 "library"   "server"
-                "windows"   "\x55\x8B\xEC\x51\xA1\x2A\x2A\x2A\x2A\x53\x8B\xD9\x89\x5D\xFC\x83\x78\x30\x00"
+                "linux"     "@_ZN14CTreasonPlayer22UpdatePlayerAppearanceE15treason_roles_tb"
+				"windows"	"\x55\x8B\xEC\x53\x56\x8B\xF1\x57\x8B\x86\x2A\x2A\x2A\x2A\x83\xF8\x03\x0F\x84\x74\x01\x00\x00\x83\xF8\x02\x75\x68\x8B\x45\x08\x83\xF8\x03\x0F\x84\x63\x01\x00\x00\x83\xF8\x04\x0F\x84\x1B\x01\x00"
             }
-			"Util_SayText"
-			{
-				"library"	"server"
-				"windows"	"\x55\x8B\xEC\x83\xEC\x2A\x56\x8B\x75\x2A\x8B\xCE\x8B\x06\x8B\x80\x2A\x2A\x2A\x2A\xFF\xD0"
-			}
+            "CTreasonPlayer::AddAbility"
+            {
+                "library"   "server"
+                "linux"     "@_ZN14CTreasonPlayer10AddAbilityE11AbilityID_e"
+				"windows"	"\x55\x8B\xEC\x53\x8B\x5D\x08\x56\x8B\xF1\x33\xC9\x57\x8D\xBE\xCC\x12\x00\x00\x8B\xC7\x39\x18\x0F\x84\x85\x05\x00\x00\x41\x83\xC0\x04\x83\xF9\x03\x7C\xEF\x8D\x43\xFF\x83\xF8\x0E\x0F\x87\x70\x05" // uses offset 0x12CC
+            }
+            "CTreasonPlayer::RemoveAllAbilities"
+            {
+                "library"   "server"
+                "linux"     "@_ZN14CTreasonPlayer18RemoveAllAbilitiesEv"
+				"windows"	"\x55\x8B\xEC\x51\x53\x8B\xD9\x56\x57\x33\xF6\x8B\xBB\x40\x12\x00\x00\x8B\x0C\xB7\x85\xC9\x74\x19\x8B\x01\xFF\x50\x2A\x8B\x0C\xB7\x85\xC9\x74\x06\x8B\x01\x6A\x01\xFF\x10\xC7\x04\xB7\x00\x00\x00" // uses offset 0x1240
+            }
+            "CTreasonPlayer::AddGadget"
+            {
+                "library"   "server"
+                "linux"     "@_ZN14CTreasonPlayer9AddGadgetE10GadgetID_e"
+				"windows"	"\x55\x8B\xEC\x8B\x55\x08\x57\x8B\xF9\x33\xC9\x8D\x87\xD8\x12\x00\x00\x39\x10\x0F\x84\x52\x04\x00\x00\x41\x83\xC0\x04\x83\xF9\x02\x7C\xEF\x8D\x42\xFF\x83\xF8\x2A\x0F\x87\x3D\x04\x00\x00\x53\x56" // uses offset 0x12D8
+            }
+            "CTreasonPlayer::RemoveAllGadgets"
+            {
+                "library"   "server"
+                "linux"     "@_ZN14CTreasonPlayer16RemoveAllGadgetsEv"
+				"windows"	"\x55\x8B\xEC\x51\x53\x8B\xD9\x56\x57\x33\xF6\x8B\xBB\x44\x12\x00\x00\x8B\x0C\xB7\x85\xC9\x74\x19\x8B\x01\xFF\x50\x2A\x8B\x0C\xB7\x85\xC9\x74\x06\x8B\x01\x6A\x01\xFF\x10\xC7\x04\xB7\x00\x00\x00" // uses offset 0x1244
+            }
+            "CTreasonGameRules::SetWinningTeam"
+            {
+                "library"   "server"
+                "linux"     "@_ZN17CTreasonGameRules14SetWinningTeamEiibbbb"
+				"windows"	"\x55\x8B\xEC\x51\xA1\x2A\x2A\x2A\x2A\x53\x8B\xD9\x89\x5D\xFC\x83\x78\x30\x00\x0F\x85\x2A\x2A\x2A\x2A\x80\x3D\x2A\x2A\x2A\x2A\x00\x0F\x85\x2A\x2A\x2A\x2A\x83\x7D\x0C\x01\x75\x14\x8B\x45\x08\x85\xC0\x0F\x88\x2A\x2A\x2A\x2A\x83\xF8\x06\x0F\x8D\x2A\x2A\x2A\x2A"
+            }
+			"CTreasonGameRules::GetPseudoNameForPlayerIndex"
+			// LINUX ONLY DUE TO INLINES
+            {
+                "library"   "server"
+                "linux"     "@_ZN17CTreasonGameRules27GetPseudoNameForPlayerIndexEi"
+            }
+            "CTreasonClueObjective::SetCPUState"
+            {
+                "library"   "server"
+                "linux"     "@_ZN21CTreasonClueObjective11SetCPUStateE24ClueProcessorUnitState_tb"
+				"windows"	"\x55\x8B\xEC\x56\x57\x8B\x7D\x08\x8B\xF1\x8B\xC7\x83\xE8\x00\x74\x54\x83\xE8\x01\x0F\x85\xCD\x00\x00\x00\x39\x86\x2A\x2A\x2A\x2A\x0F\x8C\xC1\x00\x00\x00\x38\x45\x0C\x75\x24\x8B\x0D\xB4\xD3\x5C"
+            }
 		}
 		
 		"Functions"
 		{
-			"GetClientPseudoName"
+			"GetPseudoNameForPlayerIndex"
 			{
-				"signature" "GetClientPseudoName"
+				"signature" "CTreasonGameRules::GetPseudoNameForPlayerIndex"
 				"callconv" "thiscall"
 				"return" "int"
 				"this" "address"
@@ -107,7 +110,7 @@
 			}
 			"EndRound"
             {
-                "signature" "EndRound"
+                "signature" "CTreasonGameRules::SetWinningTeam"
                 "callconv" "thiscall"
                 "hooktype" "raw"
                 "return" "void"
@@ -137,25 +140,6 @@
                     "final"
                     {
                         "type" "bool"
-                    }
-                }
-            }
-			"Util_SayText"
-            {
-                "signature" "Util_SayText"
-                "callconv" "thiscall"
-                "hooktype" "raw"
-                "return" "void"
-                "this" "address"
-                "arguments"
-                {
-                    "message"
-                    {
-                        "type" "charptr"
-                    }
-                    "player"
-                    {
-                        "type" "cbaseentity"
                     }
                 }
             }

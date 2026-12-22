@@ -1,0 +1,117 @@
+"Games"
+{
+	"treason"
+	{
+		"Keys"
+		{
+			"SlapSoundCount"	"5"
+			"SlapSound1"		"player/hitmark.wav"
+			"SlapSound2"		"player/hitmark_dart.wav"
+			"SlapSound3"		"player/hitmark_protection.wav"
+			"SlapSound4"		"player/hitmarkhead.wav"
+			"SlapSound5"		"player/hitmarkhead_protection.wav"
+			
+			"GameRulesProxy"		"CTreasonGameRulesProxy"
+			"GameRulesDataTable"	"treason_gamerules_data"
+		}
+
+		"Offsets"
+		{
+			"SetOwnerEntity"
+			{
+				"windows"	"17"
+				"linux"		"18"
+			}
+			"GiveNamedItem"
+			{
+				"windows"	"405"
+				"linux"		"408"
+			}
+			"RemovePlayerItem"
+			{
+				"windows"	"275"
+				"linux"		"278"
+			}
+			"Weapon_GetSlot"
+			{
+				"windows"	"273"
+				"linux"		"276"
+			}
+			"Ignite"
+			{
+				"windows"	"214"
+				"linux"		"217"
+			}
+			"Extinguish"
+			{
+				"windows"	"218"
+				"linux"		"221"
+			}
+			"Teleport"
+			{
+				"windows"	"112"
+				"linux"		"114"
+			}
+			"CommitSuicide"
+			{
+				"windows"	"443"
+				"linux"		"446"
+			}
+			"GetVelocity"
+			{
+				"windows"	"145"
+				"linux"		"147"
+			}
+			"EyeAngles"
+			{
+				"windows"	"135"
+				"linux"		"137"
+			}
+			"AcceptInput"
+			{
+				"windows"	"36"
+				"linux"		"37"
+			}
+			"SetEntityModel"
+			{
+				"windows"	"24"
+				"linux"		"25"
+			}
+			"WeaponEquip"
+			{
+				"windows"	"266"
+				"linux"		"269"
+			}
+			"Activate"
+			{
+				"windows"	"33"
+				"linux"		"34"
+			}
+			"PlayerRunCmd"
+			{
+				"windows"	"423"
+				"linux"		"426"
+			}
+			"GiveAmmo"
+			{
+				"windows"	"257"
+				"linux"		"260"
+			}
+			"GetAttachment"
+			{
+				"windows"	"210"
+				"linux"		"212"
+			}
+		}
+
+		"Signatures"
+		{
+			"LookupAttachment"
+			{
+				"library"	"server"
+				"windows"	"\x55\x8B\xEC\x56\x8B\xF1\x80\xBE\x31\x03\x00\x00\x00\x75\x2A\x83\xBE\x70\x04\x00\x00\x00\x75\x2A\xE8\x2A\x2A\x2A\x2A\x85\xC0\x74\x2A\x8B\xCE\xE8\x2A\x2A\x2A\x2A\x8B\x86\x70\x04\x00\x00\x85\xC0\x74\x2A\x83\x38\x00\x74\x2A\xFF\x75\x08\x50\xE8\x2A\x2A\x2A\x2A\x83\xC4\x08\x40"
+				"linux"		"@_ZN14CBaseAnimating16LookupAttachmentEPKc"
+			}
+		}
+	}
+}

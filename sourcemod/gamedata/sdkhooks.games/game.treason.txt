@@ -1,0 +1,114 @@
+"Games"
+{
+	"treason"
+	{
+		"Offsets"
+		{
+			"EndTouch"
+			{
+				"windows"	"104"
+				"linux"		"106"
+			}
+			"FireBullets"
+			{
+				"windows"	"116"
+				"linux"		"118"
+			}
+			"GroundEntChanged"
+			{
+				"windows"	"182"
+				"linux"		"184"
+			}
+			"OnTakeDamage"
+			{
+				"windows"	"62"
+				"linux"		"63"
+			}
+			"OnTakeDamage_Alive"
+			{
+				"windows"	"277"
+				"linux"		"280"
+			}
+			"PreThink"
+			{
+				"windows"	"337"
+				"linux"		"340"
+			}
+			"PostThink"
+			{
+				"windows"	"338"
+				"linux"		"341"
+			}
+			"SetTransmit"
+			{
+				"windows"	"20"
+				"linux"		"21"
+			}
+			"ShouldCollide"
+			{
+				"windows"	"16"
+				"linux"		"17"
+			}
+			"Spawn"
+			{
+				"windows"	"22"
+				"linux"		"23"
+			}
+			"StartTouch"
+			{
+				"windows"	"102"
+				"linux"		"104"
+			}
+			"Think"
+			{
+				"windows"	"47"
+				"linux"		"48"
+			}
+			"Touch"
+			{
+				"windows"	"103"
+				"linux"		"105"
+			}
+			"TraceAttack"
+			{
+				"windows"	"60"
+				"linux"		"61"
+			}
+			"Use"
+			{
+				"windows"	"101"
+				"linux"		"103"
+			}
+			"VPhysicsUpdate"
+			{
+				"windows"	"162"
+				"linux"		"164"
+			}
+			"Weapon_CanSwitchTo"
+			{
+				"windows"	"271"
+				"linux"		"274"
+			}
+			"Weapon_CanUse"
+			{
+				"windows"	"265"
+				"linux"		"268"
+			}
+			"Weapon_Drop"
+			{
+				"windows"	"268"
+				"linux"		"271"
+			}
+			"Weapon_Equip"
+			{
+				"windows"	"266"
+				"linux"		"269"
+			}
+			"Weapon_Switch"
+			{
+				"windows"	"269"
+				"linux"		"272"
+			}
+		}
+	}
+}

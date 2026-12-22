@@ -12,72 +12,36 @@
 //sendproxy
 bool g_bSendProxyAvailable = false;
 
-//offsets
-int g_CorrectKillsOffset = -1;
-int g_IncorrectKillsOffset = -1;
-int g_KillCountOffset = -1;
-
 //kills data storage
 int g_CorrectKills[MAXPLAYERS+1];
 int g_IncorrectKills[MAXPLAYERS+1];
 
-GlobalForward g_RegisterCustomRolesForward;
-GlobalForward g_SoloStoppedRoundEndForward;
-GlobalForward g_SoloWinForward;
-GlobalForward g_ClearRolesForward;
-GlobalForward g_AssignedCustomRoleForward;
-GlobalForward g_RoundEndForward; // OnTreasonRoundEnd(int winner, int reason)
-
-ConVar g_cvDebug;
-ConVar g_cvMinCustomRolesTraitor;
-ConVar g_cvMinCustomRolesInnocent;
-ConVar g_cvMinCustomRolesSolo;
-ConVar g_cvMaxCustomRolesTraitor;
-ConVar g_cvMaxCustomRolesInnocent;
-ConVar g_cvMaxCustomRolesSolo;
-ConVar g_cvAction1Key;
-ConVar g_cvEnableDeathmatchMusic;
-ConVar g_cvDataForceWinActive;
-ConVar g_cvIgnoreWinConditions;
-
-public CustomRole g_CustomRoles[MAXCUSTOMROLES];
-public int g_ClientRoles[MAXPLAYERS+1];
-public int g_ClientClasses[MAXPLAYERS+1];
-public bool g_TempDisabledClients[MAXPLAYERS+1];
-public bool g_RecentlySelectedSoloClients[MAXPLAYERS+1];
+CustomRole g_CustomRoles[MAXCUSTOMROLES];
+int g_ClientRoles[MAXPLAYERS+1];
+int g_ClientClasses[MAXPLAYERS+1];
+bool g_TempDisabledClients[MAXPLAYERS+1];
+bool g_RecentlySelectedSoloClients[MAXPLAYERS+1];
 int g_CurrentlyDyingClient = -1;
 int g_CurrentlyKillingClient = -1;
 bool g_bDisableEndRoundDetour = false;
 Handle g_HudTimer = INVALID_HANDLE;
 
-Handle g_hEndRound = INVALID_HANDLE;
-Handle g_hEndRoundCall = INVALID_HANDLE;
-
 int endConditionOverride = -1;
 int potrOverride = -1;
 int winnerOverride = -1;
-bool forceWinActive = false;
+bool g_forceWinActive = false;
 bool g_lastInnocentTriggeredThisRound = false;
 
-public void TCR_OnAllPluginsLoaded()
-{
-	
-	return;
-	// no longer possible due to TCR being included in TAPI.
-	/*if (TAPI_Version() < REQUIRED_TAPI_VERSION)
-	{
-		SetFailState(
-			"[TCR] Treason Custom Roles requires Treason API version %d or later!",
-			REQUIRED_TAPI_VERSION
-		);
-	}*/
-}
+#include "tcr/tcr_convars.sp"
+#include "tcr/tcr_forwards.sp"
+#include "tcr/tcr_natives.sp"
+#include "tcr/tcr_events.sp"
+#include "tcr/tcr_cmds.sp"
 
 // initialize and setup
-public void TCR_OnPluginStart()
+void TCR_OnPluginStart()
 {
 	//confirm sendproxy is running on the server
-	// Skip checking name strings. Check if the extension's functional native is compiled and bound!
     if (CanTestFeatures() && GetFeatureStatus(FeatureType_Native, "SendProxy_Hook") == FeatureStatus_Available)
     {
         g_bSendProxyAvailable = true;
@@ -90,7 +54,6 @@ public void TCR_OnPluginStart()
         return;
     }
 	
-	TCR_SDKSetup();
 	TCR_CreateForwards();
 	HookUserMessage(GetUserMessageId("SayText"), SayText, true);
 	PrintToServer("[TCR] Treason Custom Roles Loaded!");
@@ -101,343 +64,7 @@ public void TCR_OnPluginStart()
 	InitKillArrays();
 }
 
-public void TCR_OnMapStart()
-{
-	AddFolderToDownloadsTable("models/props_cluesystem/custom");
-	AddFolderToDownloadsTable("models/player/custom");
-	AddFolderToDownloadsTable("materials/hud/playercard/custom");
-	AddFolderToDownloadsTable("materials/models/player/custom");
-	AddFolderToDownloadsTable("materials/models/props_cluesystem/custom");
-	
-	//killcount stuff
-	InitKillArrays();
-}
-
-public Action TCR_OnClientPreAdminCheck(int client)
-{
-	char action1Key[16];
-	g_cvAction1Key.GetString(action1Key, sizeof(action1Key));
-	ClientCommand(client, "bind \"%s\" \"tapi_action1\"", action1Key);
-	
-	if (!IsFakeClient(client))
-	{
-		QueryClientConVar(client, "cl_downloadfilter", OnDownloadFilterChecked);
-	}
-	
-	if (g_bSendProxyAvailable)
-    {
-		PrintToServer("(TCR_OnClientPreAdminCheck -> g_bSendProxyAvailable==true)");
-        // hook modelindex of clients
-        SendProxy_Hook(client, "m_nModelIndex", Prop_Int, Proxy_OnModelIndex);
-    }
-	
-	return Plugin_Continue;
-}
-
-public void OnDownloadFilterChecked
-(
-	QueryCookie cookie,
-	int client,
-	ConVarQueryResult result,
-	const char[] cvarName,
-	const char[] cvarValue
-)
-{
-	if (!IsClientInGame(client)) {return;}
-	
-	if (result != ConVarQuery_Okay)
-	{
-		KickClient(client, "Could not verify your multiplayer download settings");
-		return;
-	}
-	if (!StrEqual(cvarValue, "all", false))
-	{
-		KickClient(client, "You must allow all custom downloads to play on this server. You can change this under the \"Multiplayer\" settings tab");
-		return;
-	}
-}
-
-public void TCR_OnClientPutInServer(int client)
-{
-	g_ClientRoles[client] = 0;
-	g_ClientClasses[client] = 0;
-	SDKHook(client, SDKHook_OnTakeDamage, OnTakeDamage);
-}
-
-public void TCR_OnClientDisconnect(int client)
-{
-	g_ClientRoles[client] = 0;
-	g_ClientClasses[client] = 0;
-	SDKUnhook(client, SDKHook_OnTakeDamage, OnTakeDamage);
-}
-
-public void TCR_OnEntityCreated(int entity, const char[] classname)
-{
-	if (!StrEqual(classname, "prop_physics")) {return;}
-
-	RequestFrame(CheckNewPropPhysics, EntIndexToEntRef(entity));
-}
-
-public void CheckNewPropPhysics(any ref)
-{
-	int entity = EntRefToEntIndex(ref);
-
-	if (entity == INVALID_ENT_REFERENCE || !IsValidEntity(entity)) {return;}
-
-	char model[PLATFORM_MAX_PATH];
-	GetEntPropString(entity, Prop_Data, "m_ModelName", model, sizeof(model));
-
-	if (!StrEqual(model, "models/props_cluesystem/pole.mdl", false)) {return;}
-	
-	HandlePoleEntity(entity);
-
-	if(g_cvDebug.BoolValue){PrintToServer("[TCR] Debug - Replaced pole model on entity %d", entity);}
-}
-
-public void TCR_SDKSetup()
-{
-	Handle hGameConf = LoadGameConfigFile("tapi");
-	if (hGameConf == null)
-	{
-		SetFailState("Failed to load gamedata file 'tapi.txt'");
-	}
-	
-	g_hEndRound = DHookCreateFromConf(hGameConf, "EndRound");
-	if (g_hEndRound == INVALID_HANDLE)
-	{
-		SetFailState("Failed to create EndRound detour");
-	}
-
-	if (!DHookEnableDetour(g_hEndRound, false, Detour_EndRound))
-	{
-		SetFailState("Failed to enable EndRound pre-detour");
-	}
-	
-	StartPrepSDKCall(SDKCall_GameRules);
-    if (!PrepSDKCall_SetFromConf(hGameConf, SDKConf_Signature, "EndRound"))
-    {
-        delete hGameConf;
-        SetFailState("Failed to set SDKCall from 'EndRound' signature");
-    }
-    PrepSDKCall_AddParameter(SDKType_PlainOldData, SDKPass_Plain);
-    g_hEndRoundCall = EndPrepSDKCall();
-	
-	g_CorrectKillsOffset = GameConfGetOffset(hGameConf, "PlayerCorrectKills");
-    if (g_CorrectKillsOffset == -1)
-    {
-        delete hGameConf;
-        SetFailState("Failed to find 'PlayerCorrectKills' offset in gamedata");
-    }
-
-	g_IncorrectKillsOffset = GameConfGetOffset(hGameConf, "PlayerIncorrectKills");
-    if (g_IncorrectKillsOffset == -1)
-    {
-        delete hGameConf;
-        SetFailState("Failed to find 'PlayerIncorrectKills' offset in gamedata");
-    }
-
-    g_KillCountOffset = GameConfGetOffset(hGameConf, "PlayerKillCount");
-    if (g_KillCountOffset == -1)
-    {
-        delete hGameConf;
-        SetFailState("Failed to find 'PlayerKillCount' offset in gamedata");
-    }
-	
-	delete hGameConf;
-	if (g_hEndRoundCall == INVALID_HANDLE)
-	{
-		SetFailState("Failed to run TCR_SDKSetup!");
-	}
-}
-
-// shortcut functions
-public void TCR_CreateForwards()
-{
-	g_RegisterCustomRolesForward = new GlobalForward("OnRegisterCustomRoles", ET_Ignore);
-	g_SoloStoppedRoundEndForward = new GlobalForward("OnSoloStoppedRoundEnd", ET_Ignore, Param_Cell);
-	g_SoloWinForward = new GlobalForward("OnSoloWin", ET_Ignore, Param_Cell, Param_Cell);
-	g_ClearRolesForward = new GlobalForward("OnClearCustomRoles", ET_Ignore);
-	g_AssignedCustomRoleForward = new GlobalForward("OnClientAssignedCustomRole", ET_Ignore, Param_Cell, Param_Cell);
-	g_RoundEndForward = new GlobalForward("OnTreasonRoundEnd", ET_Ignore, Param_Cell, Param_Cell); // OnTreasonRoundEnd(int winner, int reason)
-}
-
-public void TCR_CreateConVars()
-{
-	g_cvDebug = CreateConVar("tapi_cr_debug", "1", "Displays extra debugging messages in the server console when set to 1. Primarily intended for custom role development.");
-	g_cvEnableDeathmatchMusic = FindConVar("tapi_deathmatchmusic");
-	g_cvIgnoreWinConditions = FindConVar("mp_ignore_round_win_conditions");
-	
-	g_cvDataForceWinActive = CreateConVar("tapi_data_forcewinactive", "0", "Provides the sate of forceWinActive to other plugins.", FCVAR_SPONLY);
-
-	g_cvAction1Key = CreateConVar("tapi_keybind1", "6", "The key used to forcebind console command \"tapi_action1\" for all clients.");
-	g_cvMinCustomRolesTraitor = CreateConVar("tapi_cr_min_traitor", "1", "The minimum amount of custom traitor-roles to consider assigning to traitors at round start, when possible.", _, true, 0.0);
-	g_cvMinCustomRolesInnocent = CreateConVar("tapi_cr_min_innocent", "1", "The minimum amount of custom innocent-roles to consider assigning to innocents at round start, when possible.", _, true, 0.0);
-	g_cvMinCustomRolesSolo = CreateConVar("tapi_cr_min_solo", "1", "The minimum amount of custom solo-roles to consider assigning to innocents at round start, when possible.", _, true, 0.0);
-	g_cvMaxCustomRolesTraitor = CreateConVar("tapi_cr_max_traitor", "2", "The maximum amount of custom traitor-roles to consider assigning to traitors at round start, when possible.", _, true, 0.0);
-	g_cvMaxCustomRolesInnocent = CreateConVar("tapi_cr_max_innocent", "2", "The maximum amount of custom innocent-roles to consider assigning to innocents at round start, when possible.", _, true, 0.0);
-	g_cvMaxCustomRolesSolo = CreateConVar("tapi_cr_max_solo", "1", "The maximum amount of custom solo-roles to consider assigning to innocents at round start, when possible. In any normal game, you likely don't want this to be greater than 1.", _, true, 0.0);
-}
-
-public void TCR_CreateNatives()
-{
-	CreateNative("IsClientSoloCustomRole", N_IsClientSoloCustomRole);
-	CreateNative("GetClientRoleName", N_GetClientRoleName);
-	CreateNative("ClearCustomRole", N_ClearCustomRole);
-	CreateNative("GetCustomRoleIndex", N_GetCustomRoleIndex);
-	CreateNative("GetCustomRoleID", N_GetCustomRoleID);
-	CreateNative("GetCustomRoleIsConfirmed", N_GetCustomRoleIsConfirmed);
-	CreateNative("SetCustomRoleIsConfirmed", N_SetCustomRoleIsConfirmed);
-	CreateNative("IsCustomRoleValid", N_IsCustomRoleValid);
-	CreateNative("SetClientCustomRole", N_SetClientCustomRole);
-	CreateNative("ResetClientCustomRole", N_ResetClientCustomRole);
-	CreateNative("GetClientCustomRoleIndex", N_GetClientCustomRoleIndex);
-	CreateNative("ForceEndRound", N_ForceEndRound);
-	CreateNative("RegisterCustomRole", N_RegisterCustomRole);
-}
-
-public void TCR_HookEvents()
-{
-	HookEvent("preround_start", E_TCR_PreRoundStart);
-	HookEvent("round_start", E_TCR_RoundStartPre, EventHookMode_Pre);
-	HookEvent("round_start", E_TCR_RoundStartPost, EventHookMode_Post);
-	HookEvent("round_end", E_TCR_RoundEnd, EventHookMode_Pre);
-	HookEvent("role_revealed", E_TCR_AllRoleRevealEvents, EventHookMode_Pre);
-	HookEvent("first_body_found", E_TCR_AllRoleRevealEvents, EventHookMode_Pre);
-	HookEvent("first_role_revealed", E_TCR_AllRoleRevealEvents, EventHookMode_Pre);
-	HookEvent("ability_resuscitate_used", E_TCR_Resuscitate, EventHookMode_Post);
-	HookEvent("ability_revive_used", E_TCR_Revive, EventHookMode_Post);
-	HookEvent("last_innocent", E_TCR_LastInnocent, EventHookMode_Pre);
-	HookEvent("player_class", E_TCR_PlayerChangeClass, EventHookMode_Post);
-	//HookEvent("ability_resus_detective_used", E_TCR_ResuscitateDetective);
-	//HookEvent("ability_resuscitate_used", E_TCR_Resuscitate);
-}
-
-public void TCR_RegisterCommands()
-{
-	RegConsoleCmd("tapi_action1", CmdAction1);
-
-	//temp
-	RegAdminCmd("sm_getcr", CmdGetCustomRole, ADMFLAG_ROOT);
-	RegAdminCmd("sm_setcr", CmdSetCustomRole, ADMFLAG_ROOT);
-	RegAdminCmd("tapi_listcr", CmdListCustomRoles, ADMFLAG_ROOT);
-	RegAdminCmd("sm_listcr", CmdListCustomRoles, ADMFLAG_ROOT);
-	RegAdminCmd("tapi_endround", CmdEndRound, ADMFLAG_ROOT);
-	RegAdminCmd("sm_endround", CmdEndRound, ADMFLAG_ROOT);
-	
-	RegAdminCmd("tcr_get", CmdGetCustomRole, ADMFLAG_ROOT);
-	RegAdminCmd("tcr_set", CmdSetCustomRole, ADMFLAG_ROOT);
-	RegAdminCmd("tcr_list", CmdListCustomRoles, ADMFLAG_ROOT);
-}
-
-//EVENTS
-public void E_TCR_PreRoundStart(Event event, const char[] name, bool dontBroadcast)
-{
-	if(forceWinActive)
-	{
-		//in the case this is accidentally true, set to false
-		forceWinActive = false;
-		g_cvDataForceWinActive.SetInt(0);
-	}
-	//reset global bool for whether last_innocent has already happened in the round
-	g_lastInnocentTriggeredThisRound = false;
-	//unassign all the customroles from clients
-	ClearClientCustomRoles();
-	//wipe all the registered roles
-	ClearCustomRoles();
-	//tell all the customrole plugins to register their roles
-	PrintToServer("[TCR] Calling Global Forward \"OnRegisterCustomRoles()\"...");
-	Call_StartForward(g_RegisterCustomRolesForward);
-	Call_Finish();
-}
-
-public void E_TCR_RoundStartPre(Event event, const char[] name, bool dontBroadcast)
-{
-	bool isCarnage = event.GetBool("iscarnage");
-	if(!isCarnage)
-	{
-		g_bDisableEndRoundDetour = false;
-		for(int i = 1;i <= MaxClients; i++)
-		{
-			if(!IsClientInGame(i)) {continue;}
-			
-			g_ClientClasses[i] = GetEntProp(i, Prop_Send, "m_iClass");
-		}
-	}
-}
-
-public void E_TCR_RoundStartPost(Event event, const char[] name, bool dontBroadcast)
-{
-	TempDisableRatingPunishments();
-	ResetAllKarma();
-	InitKillArrays();
-	
-	bool isCarnage = event.GetBool("iscarnage");
-	if(!isCarnage)
-	{
-		AssignCustomRoles();
-		
-		if(g_HudTimer == INVALID_HANDLE)
-		{
-			g_HudTimer = CreateTimer(2.0, Timer_HudCustomRoles, _, TIMER_REPEAT);
-		}
-	}
-}
-
-public Action E_TCR_RoundEnd(Event event, const char[] name, bool dontBroadcast)
-{
-	if(g_HudTimer != INVALID_HANDLE)
-	{
-		KillTimer(g_HudTimer);
-		g_HudTimer = INVALID_HANDLE;
-	}
-	
-	if(forceWinActive)
-	{
-		//reset it so we don't accidentally do this again
-		forceWinActive = false;
-		g_cvDataForceWinActive.SetInt(0);
-		if(endConditionOverride != -1)
-		{
-			SetEventInt(event, "reason", endConditionOverride);
-			endConditionOverride = -1;
-		}
-		if(potrOverride != -1)
-		{
-			int userid = GetClientUserId(potrOverride);
-			SetEventInt(event, "potr_userid", userid);
-			potrOverride = -1;
-		}
-		if(winnerOverride != -1)
-		{
-			SetEventInt(event, "winner", winnerOverride);
-			winnerOverride = -1;
-		}
-		ClearClientCustomRoles();
-		ClearCustomRoles();
-		ResetAllKarma();
-		OverrideAllKillCounts();
-		return Plugin_Changed;
-	}
-	ClearClientCustomRoles();
-	ClearCustomRoles();
-	ResetAllKarma();
-	OverrideAllKillCounts();
-	return Plugin_Continue;
-}
-
-public Action E_TCR_AllRoleRevealEvents(Event event, const char[] name, bool dontBroadcast)
-{
-	int clientid = event.GetInt("userid");
-	int client = GetClientOfUserId(clientid);
-	if(IsClientSoloCustomRole(client))
-	{
-		event.SetInt("role", 5);
-		return Plugin_Changed;
-	}
-	return Plugin_Continue;
-}
-
-public Action OnTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype)
+Action OnTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype)
 {
 	//if dmg will kill them && victim is valid range
 	if (victim > 0 && victim <= MaxClients && damage >= GetClientHealth(victim))
@@ -457,81 +84,14 @@ public Action OnTakeDamage(int victim, int &attacker, int &inflictor, float &dam
 	return Plugin_Continue;
 }
 
-public Action E_TCR_LastInnocent(Event event, const char[] name, bool dontBroadcast)
-{
-	if(g_lastInnocentTriggeredThisRound)
-	{return Plugin_Handled;}
-
-	int soloLastAlive = IsSurvivorSoloLastAlive();
-	if (soloLastAlive != 0)
-	{
-		SoloWin(soloLastAlive);
-		return Plugin_Handled;
-	}
-	
-	bool innocentAlive = false;
-	for(int i = 1;i <= MaxClients; i++)
-	{
-		if(!IsClientInGame(i)) {continue;}
-		
-		any role = GetClientRole(i);
-		// find if there is an alive innocent type
-		// (because solo is technically an innocent ID and the handler calling the event doesnt know that, so we have to cancel it if its wrong)
-		if(role == TR_Innocent || role == TR_Detective || role == TR_Doctor)
-		{
-			innocentAlive = true;
-			break;
-		}
-	}
-	
-	if(!innocentAlive)
-	{return Plugin_Handled;}
-	
-	g_lastInnocentTriggeredThisRound = true;
-	return Plugin_Continue;
-}
-
-public void E_TCR_Resuscitate(Event event, const char[] name, bool dontBroadcast)
-{
-	for(int i = 1;i <= MaxClients; i++)
-	{
-		if(!IsClientInGame(i) || GetClientRole(i) == TR_None || GetClientRole(i) == TR_Ghost || IsClientZombie(i)) {continue;}
-		
-		int roleIndex = GetClientCustomRoleIndex(i);
-		if(!IsCustomRoleValid(roleIndex)) {continue;}
-		
-		// find temp disabled custom role clients (non-zombie)
-		if(g_TempDisabledClients[i])
-		{
-			//re-enable them
-			g_TempDisabledClients[i] = false;
-			InitClientCustomRole(i);
-		}
-	}
-}
-
-public void E_TCR_Revive(Event event, const char[] name, bool dontBroadcast)
-{
-	//unused
-}
-
-public void E_TCR_PlayerChangeClass(Event event, const char[] name, bool dontBroadcast)
-{
-	int client = GetClientOfUserId(event.GetInt("userid"));
-	int newClass = event.GetInt("class");
-	
-	if(!IsClientInGame(client)) {return;}
-	
-	g_ClientClasses[client] = newClass;
-}
 
 //used for overriding killed_by messages
-public Action SayText(UserMsg msg_id, Handle msg, const int[] players, int playersNum, bool reliable, bool init)
+Action SayText(UserMsg msg_id, Handle msg, const int[] players, int playersNum, bool reliable, bool init)
 {
 	int client = BfReadByte(msg);
 	
 	if(g_CurrentlyDyingClient == g_CurrentlyKillingClient || client <= 0)
-	{return Plugin_Continue;}
+		return Plugin_Continue;
 	
 	if(client == g_CurrentlyDyingClient)
 	{
@@ -589,68 +149,9 @@ public Action SayText(UserMsg msg_id, Handle msg, const int[] players, int playe
     return Plugin_Continue;
 }
 
-//COMMANDS
-public Action CmdAction1(int client, int args)
-{
-	//add extra tapi_action1 logic necessary for api usage.
-	//as of right now, thats nothing.
-	//usage of action1: RegConsoleCmd("tapi_action1", DesiredFunctionNameHere);
-	return Plugin_Handled;
-}
-
-public Action CmdGetCustomRole(int client, int args)
-{
-	int roleIndex = GetClientCustomRoleIndex(client);
-	PrintToChat(client, "CustomRoleIndex: %d", roleIndex);
-	return Plugin_Handled;
-}
-
-public Action CmdSetCustomRole(int client, int args)
-{
-	int roleIndex = GetCmdArgInt(1);
-	g_ClientRoles[client] = roleIndex;
-	PrintToChat(client, "CustomRoleIndex: %d", roleIndex);
-	return Plugin_Handled;
-}
-
-public Action CmdListCustomRoles(int client, int args)
-{
-	for(int i = 0;i < MAXCUSTOMROLES; i++)
-	{
-		if(g_CustomRoles[i].id[0] != '\0')
-		{
-			char id[32];
-			char displayName[32];
-			strcopy(id, sizeof(id), g_CustomRoles[i].id);
-			strcopy(displayName, sizeof(displayName), g_CustomRoles[i].displayName);
-			PrintToConsole(client, "### %s ###", displayName);
-			PrintToConsole(client, "Index: %d", i);
-			PrintToConsole(client, "ID: %s", id);
-		}
-	}
-	return Plugin_Handled;
-}
-
-public Action CmdEndRound(int client, int args)
-{
-	if(args == 2)
-	{
-			int winner = GetCmdArgInt(1);
-			int endCondition = GetCmdArgInt(2);
-			SDKCall(g_hEndRoundCall, winner, endCondition, true, false, false, false);
-			PrintToConsole(client, "EndRound: (winner:%d, reason:%d, ...)", winner, endCondition);
-			PrintToConsole(client, "SDKCall: CTreasonGameRules::SetWinningTeam(%d, %d, true, false, false, false)", winner, endCondition);
-	}
-	else
-	{
-		PrintToConsole(client, "usage: tapi_endround <winner> <endCondition>");
-		PrintToConsole(client, "note: refer to treason.inc for a list of all valid values.");
-	}
-	return Plugin_Handled;
-}
 
 // custom role handler functions
-public void ClearCustomRoles()
+void ClearCustomRoles()
 {
 	for(int i = 0;i < MAXCUSTOMROLES; i++)
 	{
@@ -661,7 +162,7 @@ public void ClearCustomRoles()
 	Call_Finish();
 }
 
-public void ClearClientCustomRoles()
+void ClearClientCustomRoles()
 {
 	for(int i = 1;i <= MaxClients; i++)
 	{
@@ -679,67 +180,7 @@ public void ClearClientCustomRoles()
 	}
 }
 
-public any N_IsClientSoloCustomRole(Handle plugin, int numParams)
-{
-	int client = GetNativeCell(1);
-	if(client > 0 && client <= MaxClients && IsClientInGame(client))
-	{
-		//get the CustomRole enum struct data
-		CustomRole role;
-		role = g_CustomRoles[GetClientCustomRoleIndex(client)];
-		
-		if(role.underlyingRole == TR_Solo)
-		{return true;}
-	}
-	return false;
-}
-
-public any N_GetClientRoleName(Handle plugin, int numParams)
-{
-	int client = GetNativeCell(1);
-	bool includeCustomRoles = GetNativeCell(2);
-	char name[32];
-	int size = GetNativeCell(4);
-	if(IsClientInGame(client))
-	{
-		int cr = GetClientCustomRoleIndex(client);
-		int role = GetClientRole(client);
-		if(includeCustomRoles && IsCustomRoleValid(cr))
-		{
-			name = g_CustomRoles[cr].displayName;
-		}
-		else
-		{
-			switch (role)
-			{
-				case TR_None: name = "Unassigned";
-				case TR_Innocent: name = "Innocent";
-				case TR_Traitor: name = "Traitor";
-				case TR_Detective: name = "Detective";
-				case TR_Doctor: name = "Doctor";
-				case TR_Annihilator: name = "Annihilator";
-				case TR_Ghost: name = "Ghost";
-				case TR_Solo: name = "Independent";
-				default: return false;
-			}
-		}
-		
-		SetNativeString(3, name, size);
-		return true;
-	}
-	return false;
-}
-
-public void N_ClearCustomRole(Handle plugin, int numParams)
-{
-	int roleIndex = GetNativeCell(1);
-	if(IsCustomRoleValid(roleIndex))
-	{
-		g_CustomRoles[roleIndex].id[0] = '\0';
-	}
-}
-
-public int N_RegisterCustomRole(Handle plugin, int numParams)
+int N_RegisterCustomRole(Handle plugin, int numParams)
 {
 	if(numParams<24)
 	{PrintToServer("[TCR] Error - N_RegisterCustomRole failed due to an insufficient amount of paramaters!"); return -1;}
@@ -883,7 +324,7 @@ public int N_RegisterCustomRole(Handle plugin, int numParams)
 	);
 }
 
-public int RegCustomRole //prototype v2
+int RegCustomRole //prototype v2
 (
 	const char[] id,
 	const char[] displayName,
@@ -1025,7 +466,7 @@ public int RegCustomRole //prototype v2
 	return -1;
 }
 
-public void PrecacheClassModels(const char[] playerModel)
+void PrecacheClassModels(const char[] playerModel)
 {
 	char lightPath[PLATFORM_MAX_PATH];
 	char mediumPath[PLATFORM_MAX_PATH];
@@ -1050,178 +491,7 @@ public void PrecacheClassModels(const char[] playerModel)
 	{PrintToServer("[TCR] Invalid class model prefix path or missing .mdl files \"%s\"! Your prefix path should NOT end in .mdl and should be valid when \"_light.mdl\", \"_medium.mdl\", and \"_heavy.mdl\" are appended to the end.", playerModel);}
 }
 
-public int N_GetCustomRoleIndex(Handle plugin, int numParams)
-{
-	char id[32];
-	if(GetNativeString(1, id, 32) == SP_ERROR_NONE)
-	{
-		for(int i = 0;i < MAXCUSTOMROLES; i++)
-		{
-			if(StrEqual(g_CustomRoles[i].id, id, false))
-			{
-				return i;
-			}
-		}
-	}
-	return -1;
-}
-
-public any N_GetCustomRoleID(Handle plugin, int numParams)
-{
-	int index = GetNativeCell(1);
-	int maxlen = GetNativeCell(3);
-
-	if(IsCustomRoleValid(index))
-	{
-		SetNativeString(2, g_CustomRoles[index].id, maxlen, true);
-		return true;
-	}
-
-	return false;
-}
-
-public any N_GetCustomRoleIsConfirmed(Handle plugin, int numParams)
-{
-	int index = GetNativeCell(1);
-
-	if(IsCustomRoleValid(index))
-	{
-		return g_CustomRoles[index].isConfirmed;
-	}
-
-	return false;
-}
-
-public any N_SetCustomRoleIsConfirmed(Handle plugin, int numParams)
-{
-	int index = GetNativeCell(1);
-	bool state = GetNativeCell(2);
-
-	if(IsCustomRoleValid(index))
-	{
-		g_CustomRoles[index].isConfirmed = state;
-		return true;
-	}
-
-	return false;
-}
-
-public any N_IsCustomRoleValid(Handle plugin, int numParams)
-{
-	int index = GetNativeCell(1);
-	if(index > 0 && index < MAXCUSTOMROLES && g_CustomRoles[index].id[0] != '\0')
-	{
-		return true;
-	}
-	return false;
-}
-
-public any N_SetClientCustomRole(Handle plugin, int numParams)
-{
-	int client = GetNativeCell(1);
-	int customRoleIndex = GetNativeCell(2);
-	if(IsCustomRoleValid(customRoleIndex) && client > 0 && IsClientInGame(client))
-	{
-		g_ClientRoles[client] = customRoleIndex;
-		Call_StartForward(g_AssignedCustomRoleForward);
-		Call_PushCell(client);
-		Call_PushCell(customRoleIndex);
-		Call_Finish();
-		return true;
-	}
-	return false;
-}
-
-public void N_ResetClientCustomRole(Handle plugin, int numParams)
-{
-	int client = GetNativeCell(1);
-	g_ClientRoles[client] = 0;
-}
-
-public int N_GetClientCustomRoleIndex(Handle plugin, int numParams)
-{
-	int client = GetNativeCell(1);
-	return g_ClientRoles[client];
-}
-
-//g_hEndRoundCall
-public any N_ForceEndRound(Handle plugin, int numParams)
-{
-	if(numParams < 2) {return false;}
-	any endCondition = GetNativeCell(1);
-	int winner = GetNativeCell(2);
-	if(endCondition > 0 && endCondition <= 4)
-	{
-		g_bDisableEndRoundDetour = true;
-		switch(endCondition)
-		{
-			case TE_TeamWin:
-			{
-				if(winner != 1 && winner != 2) {PrintToServer("[TCR] Error - ForceEndRound provided winning team \"%d\" is invalid.", winner); return false;}
-				SDKCall(g_hEndRoundCall, winner, endCondition, true, false, false, false);
-			}
-			case TE_Deathmatch:
-			{
-				if(g_cvEnableDeathmatchMusic != null && g_cvEnableDeathmatchMusic.IntValue == 0)
-				{
-					//validate winner client
-					if(winner <= 0 || winner > MaxClients || !IsClientInGame(winner)) {PrintToServer("[TCR] Error - ForceEndRound provided deathmatch winner client \"%d\" is invalid.", winner); return false;}
-					//set endCondition to None/Invalid
-					endConditionOverride = 0;
-					//potr is winner client
-					potrOverride = winner;
-					//set winnerOverride to invalid team 4
-					winnerOverride = 4;
-					//CTreasonGameRules::SetWinningTeam
-					SDKCall(g_hEndRoundCall, winnerOverride, endConditionOverride, true, false, false, false);
-					//send annihilation message
-					PrintToChatAll("\x07FF7700%N\x07FFFFFF has survived the carnage round!", winner);
-				}
-				else
-				{
-					//validate winner client
-					if(winner <= 0 || winner > MaxClients || !IsClientInGame(winner)) {PrintToServer("[TCR] Error - ForceEndRound provided deathmatch winner client \"%d\" is invalid.", winner); return false;}
-					//set endCondition to Deathmatch
-					endConditionOverride = 2;
-					//set winnerOverride to provided winner
-					winnerOverride = winner;
-					//CTreasonGameRules::SetWinningTeam
-					SDKCall(g_hEndRoundCall, winnerOverride, endConditionOverride, true, false, false, false);
-				}
-			}
-			case TE_Time:
-			{
-				//validate winner team
-				if(winner < 0 || winner > 2) {PrintToServer("[TCR] Error - ForceEndRound provided winning-by-time team \"%d\" is invalid.", winner); return false;}
-				//set endCondition to Time
-				endConditionOverride = 3;
-				//CTreasonGameRules::SetWinningTeam
-				SDKCall(g_hEndRoundCall, winner, endConditionOverride, true, false, false, false);
-			}
-			case TE_Solo:
-			{
-				if(winner <= 0 || winner > MaxClients || !IsClientInGame(winner)) {PrintToServer("[TCR] Error - ForceEndRound provided solo winner client \"%d\" is invalid.", winner); return false;}
-				//set endCondition to None/Invalid
-				endConditionOverride = 0;
-				//potr is winner client
-				potrOverride = winner;
-				//CTreasonGameRules::SetWinningTeam
-				SDKCall(g_hEndRoundCall, 0, endConditionOverride, true, false, false, false);
-				//customrole plugins are responsible for creating their own win text and notifications
-			}
-		}
-		if(forceWinActive)
-		{
-			g_cvDataForceWinActive.SetInt(1);
-			if(g_cvDebug.BoolValue){PrintToServer("[TCR] Debug - ForceEndRound called with endCondition \"%d\" and winner \"%d\".", endCondition, winner);}
-		}
-		return true;
-	}
-	PrintToServer("[TCR] Error - ForceEndRound provided endCondition \"%d\" is invalid.", endCondition);
-	return false;
-}
-
-public Action Timer_HudCustomRoles(Handle timer)
+Action Timer_HudCustomRoles(Handle timer)
 {
 	//might as well check this here instead of creating another timer
 	int soloLastAlive = IsSurvivorSoloLastAlive();
@@ -1232,8 +502,7 @@ public Action Timer_HudCustomRoles(Handle timer)
 	
 	for(int i = 1;i <= MaxClients; i++)
 	{
-		if(IsClientInGame(i) && (GetClientState(i) == 0 || GetClientState(i) == 5) && IsCustomRoleValid(GetClientCustomRoleIndex(i)))
-		{
+		if(IsClientInGame(i) && (GetClientState(i) == 0 || GetClientState(i) == 5) && IsCustomRoleValid(GetClientCustomRoleIndex(i)))		{
 			int roleIndex = GetClientCustomRoleIndex(i);
 			if(roleIndex>0 && !g_TempDisabledClients[i])
 			{
@@ -1262,7 +531,7 @@ public Action Timer_HudCustomRoles(Handle timer)
 	return Plugin_Continue;
 }
 
-public void DisplayCustomRoleText(int client, CustomRole role)
+void DisplayCustomRoleText(int client, CustomRole role)
 {
 	if(GetClientState(client) == 0 || GetClientState(client) == 5)
 	{
@@ -1282,7 +551,7 @@ public void DisplayCustomRoleText(int client, CustomRole role)
 	}
 }
 
-public void GiveClassAbility(int client)
+void GiveClassAbility(int client)
 {
 	switch(GetClientClass(client))
 	{
@@ -1292,7 +561,7 @@ public void GiveClassAbility(int client)
 	}
 }
 
-public void InitClientCustomRoles()
+void InitClientCustomRoles()
 {
 	for(int i = 1;i <= MaxClients; i++)
 	{
@@ -1303,7 +572,7 @@ public void InitClientCustomRoles()
 	}
 }
 
-public void InitClientCustomRole(int client)
+void InitClientCustomRole(int client)
 {
 	int roleIndex = GetClientCustomRoleIndex(client);
 	if(roleIndex>0 && !g_TempDisabledClients[client])
@@ -1355,7 +624,7 @@ public void InitClientCustomRole(int client)
 	}
 }
 
-public void InitClientCustomRoleHealth(int client)
+void InitClientCustomRoleHealth(int client)
 {
 	CustomRole role;
 	role = g_CustomRoles[GetClientCustomRoleIndex(client)];
@@ -1367,11 +636,11 @@ public void InitClientCustomRoleHealth(int client)
 	SetEntProp(client, Prop_Send, "m_iHealth", health + role.maxHealthBonus);
 }
 
-public void SetClassModel(int client, int roleIndex)
+void SetClassModel(int client, int roleIndex)
 {
 	CustomRole role;
 	role = g_CustomRoles[roleIndex];
-	
+
 	switch(GetClientClass(client))
 	{
 		case TC_None:
@@ -1399,7 +668,7 @@ public void SetClassModel(int client, int roleIndex)
 	}
 }
 
-public void AssignCustomRoles()
+void AssignCustomRoles()
 {
 	//get the convars for later
 	int minCustomTraitors = g_cvMinCustomRolesTraitor.IntValue;
@@ -1645,7 +914,7 @@ public void AssignCustomRoles()
 	return;
 }
 
-public int SelectRandomWeightedRoleCandidate(int totalWeight, int candidateCount, int[] candidates)
+int SelectRandomWeightedRoleCandidate(int totalWeight, int candidateCount, int[] candidates)
 {
 	//weighted dice roll
 	int roll = GetRandomInt(1, totalWeight);
@@ -1666,7 +935,7 @@ public int SelectRandomWeightedRoleCandidate(int totalWeight, int candidateCount
 	return -1;
 }
 
-public int AssignCustomRoleToRandomClientCandidate(int customRoleIndex, int candidateCount, int[] candidates)
+int AssignCustomRoleToRandomClientCandidate(int customRoleIndex, int candidateCount, int[] candidates)
 {
 	if(customRoleIndex <= 0)
 	{
@@ -1684,7 +953,7 @@ public int AssignCustomRoleToRandomClientCandidate(int customRoleIndex, int cand
 	for(int c = 0; c < candidateCount; c++)
 	{
 		int client = candidates[c];
-		if(client > 0 && IsClientInGame(client))
+		if(client > 0 && IsClientInGame(client) && !IsFakeClient(client))
 		{
 			validCandidates[validCount] = client;
 			validCount++;
@@ -1740,19 +1009,19 @@ public int AssignCustomRoleToRandomClientCandidate(int customRoleIndex, int cand
 	return finalClientCandidateIndex;
 }
 
-public void TempDisableRatingPunishments()
+void TempDisableRatingPunishments()
 {
 	ServerCommand("t_rating_kill_teammate_innocents 0");
 	ServerCommand("t_rating_kill_teammate_traitors 0");
 }
 
-public void ResetAllKarma()
+void ResetAllKarma()
 {
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (!IsClientInGame(client))
 			continue;
-		
+
 		SetClientKarma(client, 100);
 	}
 }
@@ -1794,7 +1063,7 @@ int FindClosestRagdollToEntity(int ent)
 	return closestRagdoll;
 }
 
-public Action Timer_HandleClientDeath(Handle timer, any client)
+Action Timer_HandleClientDeath(Handle timer, any client)
 {
 	g_TempDisabledClients[GetClientOfUserId(client)] = true;
 	HandleClientRagdoll(GetClientOfUserId(client));
@@ -1852,7 +1121,7 @@ void HandlePoleEntity(int pole)
 	{SetEntityModel(pole, role.poleModel);}
 }
 
-public void CheckForLastInnocent()
+void CheckForLastInnocent()
 {
 	int innocentCount = 0;
 	// count the alive innocents, not including solos
@@ -1876,7 +1145,7 @@ public void CheckForLastInnocent()
 }
 
 // returns true if any solo role with winIfLastAlive is alive
-public int IsSurvivorSoloAlive()
+int IsSurvivorSoloAlive()
 {
 	for(int i = 1;i <= MaxClients; i++)
 	{
@@ -1895,7 +1164,7 @@ public int IsSurvivorSoloAlive()
 }
 
 // returns a client index if a solo role with winIfLastAlive is the last alive
-public int IsSurvivorSoloLastAlive()
+int IsSurvivorSoloLastAlive()
 {
 	int playerCount = 0;
 	int survivorAlive = 0;
@@ -1921,9 +1190,9 @@ public int IsSurvivorSoloLastAlive()
 	return 0;
 }
 
-public void SoloWin(int client)
+void SoloWin(int client)
 {
-	forceWinActive = false;
+	g_forceWinActive = false;
 	int customRoleIndex = GetClientCustomRoleIndex(client);
 	Call_StartForward(g_SoloWinForward);
 	Call_PushCell(client);
@@ -1932,7 +1201,7 @@ public void SoloWin(int client)
 	ForceEndRoundDeferred(TE_Solo, client);
 }
 
-public MRESReturn Detour_EndRound(Address pThis, DHookParam hParams)
+MRESReturn Detour_EndRound(Address pThis, DHookParam hParams)
 {
 	if(g_cvIgnoreWinConditions.IntValue == 1)
 	{return MRES_Supercede;}
@@ -1954,10 +1223,10 @@ public MRESReturn Detour_EndRound(Address pThis, DHookParam hParams)
 	int soloLastAlive = IsSurvivorSoloLastAlive();
 	int soloAlive = IsSurvivorSoloAlive();
 	
-	if(forceWinActive)
+	if(g_forceWinActive)
 	{
 		//this gets reset in the event call later
-		//forceWinActive = false;
+		//g_forceWinActive = false;
 		//g_cvDataForceWinActive.SetInt(0);
 		
 		if(endConditionOverride != -1)
@@ -2095,7 +1364,7 @@ void CheckForUnnaturalWin()
 }
 
 //client index to recieve message, localization token
-public void CreateSayText(int client, const char[] token)
+void CreateSayText(int client, const char[] token)
 {
 	Handle umsg = StartMessageOne("SayText", client);
 	BfWrite bfw = UserMessageToBfWrite(umsg);
@@ -2103,7 +1372,7 @@ public void CreateSayText(int client, const char[] token)
 	bfw.WriteString(token);
 	EndMessage();
 }
-public void CreateSayTextDataPack(DataPack pack)
+void CreateSayTextDataPack(DataPack pack)
 {
     pack.Reset();
 
@@ -2116,7 +1385,7 @@ public void CreateSayTextDataPack(DataPack pack)
 
     CreateSayText(client, token);
 }
-public void CreateSayTextDeferred(int client, const char[] token)
+void CreateSayTextDeferred(int client, const char[] token)
 {
 	DataPack pack = new DataPack();
     pack.WriteCell(client);
@@ -2127,7 +1396,7 @@ public void CreateSayTextDeferred(int client, const char[] token)
 
 // utility functions for kill counts
 
-public void InitKillArrays()
+void InitKillArrays()
 {
 	for(int i = 0; i<=MaxClients; i++)
 	{
@@ -2136,7 +1405,7 @@ public void InitKillArrays()
 	}
 }
 
-public void IncrementKillCount(int killer, int victim)
+void IncrementKillCount(int killer, int victim)
 {
 	if(IsClientInGame(killer) && IsClientInGame(victim))
 	{
@@ -2167,13 +1436,13 @@ public void IncrementKillCount(int killer, int victim)
 	}
 }
 
-public void OverrideClientKillCounts(int client)
+void OverrideClientKillCounts(int client)
 {
 	SetEntData(client, g_CorrectKillsOffset, g_CorrectKills[client], 1, true);
 	SetEntData(client, g_IncorrectKillsOffset, g_IncorrectKills[client], 1, true);
 }
 
-public void OverrideAllKillCounts()
+void OverrideAllKillCounts()
 {
 	for(int i = 1; i <= MaxClients; i++)
 	{
@@ -2185,7 +1454,7 @@ public void OverrideAllKillCounts()
 }
 
 //sendproxy hooks
-public Action Proxy_OnModelIndex(int entity, const char[] propname, int &iValue, int element, int client)
+Action Proxy_OnModelIndex(int entity, const char[] propname, int &iValue, int element, int client)
 {
 	
     // entity = source of model index data
@@ -2250,7 +1519,7 @@ public Action Proxy_OnModelIndex(int entity, const char[] propname, int &iValue,
 }
 
 //deferred forceendround
-public void ForceEndRoundDataPack(DataPack pack)
+void ForceEndRoundDataPack(DataPack pack)
 {
     pack.Reset();
 	int reason = pack.ReadCell();
@@ -2259,7 +1528,7 @@ public void ForceEndRoundDataPack(DataPack pack)
 
     ForceEndRound(reason, winner);
 }
-public void ForceEndRoundDeferred(int reason, int winner)
+void ForceEndRoundDeferred(int reason, int winner)
 {
 	g_bDisableEndRoundDetour = true;
 	DataPack pack = new DataPack();

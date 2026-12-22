@@ -183,7 +183,7 @@ Sets whether a client is a zombie.
 Only valid state values are 0 and 1. (false and true)
 Role value 0 will assign the role based on the current role.
 Role value 1 will assign the client as a zombie innocent.
-Role value 2 will assign the client as a zombie innocent.
+Role value 2 will assign the client as a zombie traitor.
 Returns false on failure.
 Returns true on success.
 
@@ -229,7 +229,7 @@ Note that the PseudoName integer corresponds to multiple variants, selected by t
 @param client				The target client index.
 @param pseudoName		The desired PseudoName integer.
 */
-native void OverrideClientPseudoName(int client, int pseudoName);
+native void OverrideClientPseudoName(int client, int pseudoName); // Linux-only
 
 /* 
 Allows the server to set the PseudoName of this client normally.
@@ -238,7 +238,7 @@ Restores the source of "truth" to the original default logic.
 
 @param client				The target client index.
 */
-native void RestoreClientPseudoName(int client);
+native void RestoreClientPseudoName(int client); // Linux-only
 
 /* 
 Returns the PlayerState of a client index.
