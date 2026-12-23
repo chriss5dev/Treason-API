@@ -40,7 +40,7 @@ Action TCR_OnClientPreAdminCheck(int client)
 	
 	if (g_bSendProxyAvailable)
     {
-		PrintToServer("(TCR_OnClientPreAdminCheck -> g_bSendProxyAvailable==true)");
+		//PrintToServer("(TCR_OnClientPreAdminCheck -> g_bSendProxyAvailable==true)");
         // hook modelindex of clients
         SendProxy_Hook(client, "m_nModelIndex", Prop_Int, Proxy_OnModelIndex);
     }
@@ -105,5 +105,6 @@ void CheckNewPropPhysics(any ref)
 
 	HandlePoleEntity(entity);
 
-	if(g_cvDebug.BoolValue){PrintToServer("[TCR] Debug - Replaced pole model on entity %d", entity);}
+	if(g_cvDebug.BoolValue)
+		PrintToServer("[TCR] Debug - Replaced pole model on entity %d", entity);
 }

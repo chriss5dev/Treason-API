@@ -253,14 +253,23 @@ Action Cmd_ListClients(int client, int args)
 	for(int i = 1; i <= MaxClients; i++)
 	{
 		PrintToConsole(client, "Client %d:", i);
-	if(IsClientInGame(i))
-		PrintToConsole(client, "----- Address = 0x%X:", GetEntityAddress(i));
-	if(IsClientConnected(i))
-		PrintToConsole(client, "----- UserID = %d:", GetClientUserId(i));
-		PrintToConsole(client, "----- Role = %d:", GetClientRole(i));
-		PrintToConsole(client, "----- IsClientConnected = %d:", IsClientConnected(i));
-		PrintToConsole(client, "----- IsClientInGame = %d:", IsClientInGame(i));
-		PrintToConsole(client, "----- IsFakeClient = %d:", IsFakeClient(i));
+		
+		PrintToConsole(client, "----- IsFakeClient = %d", IsFakeClient(i));
+		
+		if(IsClientConnected(i))
+		{
+			PrintToConsole(client, "----- IsClientConnected = 1");
+			PrintToConsole(client, "----- UserID = %d", GetClientUserId(i));
+		}
+		else PrintToConsole(client, "----- IsClientConnected = 0");
+		
+		if(IsClientConnected(i) && IsClientInGame(i))
+		{
+			PrintToConsole(client, "----- IsClientInGame = 1");
+			PrintToConsole(client, "----- Address = 0x%X", GetEntityAddress(i));
+			PrintToConsole(client, "----- Role = %d", GetClientRole(i));
+		}
+		else PrintToConsole(client, "----- IsClientInGame = 0");
 	}
 	return Plugin_Handled;
 }

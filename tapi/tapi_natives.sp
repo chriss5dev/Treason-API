@@ -575,7 +575,10 @@ any N_ForceEndRound(Handle plugin, int numParams)
 		{
 			case TE_TeamWin:
 			{
-				if(winner != 1 && winner != 2) {PrintToServer("[TCR] Error - ForceEndRound provided winning team \"%d\" is invalid.", winner); return false;}
+				if(winner != 1 && winner != 2) {
+					PrintToServer("[TCR] Error - ForceEndRound provided winning team \"%d\" is invalid.", winner);
+					return false;
+				}
 				SDKCall(g_hEndRoundCall, winner, endCondition, true, false, false, false);
 			}
 			case TE_Deathmatch:
@@ -583,7 +586,10 @@ any N_ForceEndRound(Handle plugin, int numParams)
 				if(g_cvEnableDeathmatchMusic != null && g_cvEnableDeathmatchMusic.IntValue == 0)
 				{
 					//validate winner client
-					if(winner <= 0 || winner > MaxClients || !IsClientInGame(winner)) {PrintToServer("[TCR] Error - ForceEndRound provided deathmatch winner client \"%d\" is invalid.", winner); return false;}
+					if(winner <= 0 || winner > MaxClients || !IsClientInGame(winner)) {
+						PrintToServer("[TCR] Error - ForceEndRound provided deathmatch winner client \"%d\" is invalid.", winner);
+						return false;
+					}
 					//set endCondition to None/Invalid
 					endConditionOverride = 0;
 					//potr is winner client
@@ -598,7 +604,10 @@ any N_ForceEndRound(Handle plugin, int numParams)
 				else
 				{
 					//validate winner client
-					if(winner <= 0 || winner > MaxClients || !IsClientInGame(winner)) {PrintToServer("[TCR] Error - ForceEndRound provided deathmatch winner client \"%d\" is invalid.", winner); return false;}
+					if(winner <= 0 || winner > MaxClients || !IsClientInGame(winner)) {
+						PrintToServer("[TCR] Error - ForceEndRound provided deathmatch winner client \"%d\" is invalid.", winner);
+						return false;
+					}
 					//set endCondition to Deathmatch
 					endConditionOverride = 2;
 					//set winnerOverride to provided winner
@@ -610,7 +619,10 @@ any N_ForceEndRound(Handle plugin, int numParams)
 			case TE_Time:
 			{
 				//validate winner team
-				if(winner < 0 || winner > 2) {PrintToServer("[TCR] Error - ForceEndRound provided winning-by-time team \"%d\" is invalid.", winner); return false;}
+				if(winner < 0 || winner > 2) {
+					PrintToServer("[TCR] Error - ForceEndRound provided winning-by-time team \"%d\" is invalid.", winner);
+					return false;
+				}
 				//set endCondition to Time
 				endConditionOverride = 3;
 				//CTreasonGameRules::SetWinningTeam
@@ -618,7 +630,10 @@ any N_ForceEndRound(Handle plugin, int numParams)
 			}
 			case TE_Solo:
 			{
-				if(winner <= 0 || winner > MaxClients || !IsClientInGame(winner)) {PrintToServer("[TCR] Error - ForceEndRound provided solo winner client \"%d\" is invalid.", winner); return false;}
+				if(winner <= 0 || winner > MaxClients || !IsClientInGame(winner)) {
+					PrintToServer("[TCR] Error - ForceEndRound provided solo winner client \"%d\" is invalid.", winner);
+					return false;
+				}
 				//set endCondition to None/Invalid
 				endConditionOverride = 0;
 				//potr is winner client
@@ -631,7 +646,9 @@ any N_ForceEndRound(Handle plugin, int numParams)
 		if(g_forceWinActive)
 		{
 			g_cvDataForceWinActive.SetInt(1);
-			if(g_cvDebug.BoolValue){PrintToServer("[TCR] Debug - ForceEndRound called with endCondition \"%d\" and winner \"%d\".", endCondition, winner);}
+			
+			if(g_cvDebug.BoolValue)
+				PrintToServer("[TCR] Debug - ForceEndRound called with endCondition \"%d\" and winner \"%d\".", endCondition, winner);
 		}
 		return true;
 	}

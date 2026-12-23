@@ -45,7 +45,7 @@ void TCR_OnPluginStart()
     if (CanTestFeatures() && GetFeatureStatus(FeatureType_Native, "SendProxy_Hook") == FeatureStatus_Available)
     {
         g_bSendProxyAvailable = true;
-        PrintToServer("[TCR] SendProxy extension detected via direct native tracking!");
+        PrintToServer("[TCR] SendProxy extension detected!");
     }
     else
     {
@@ -182,8 +182,10 @@ void ClearClientCustomRoles()
 
 int N_RegisterCustomRole(Handle plugin, int numParams)
 {
-	if(numParams<24)
-	{PrintToServer("[TCR] Error - N_RegisterCustomRole failed due to an insufficient amount of paramaters!"); return -1;}
+	if(numParams<24) {
+		PrintToServer("[TCR] Error - N_RegisterCustomRole failed due to an insufficient amount of paramaters!");
+		return -1;
+	}
 	
 	//define variables
 	char id[32];
@@ -216,9 +218,14 @@ int N_RegisterCustomRole(Handle plugin, int numParams)
 	//start to parse native
 	//get prototype version
 	int ptVersion = GetNativeCell(1);
-	if(GetNativeString(2, id, 32) != SP_ERROR_NONE) {PrintToServer("[TCR] Error - N_RegisterCustomRole failed at parameter 2!"); return -1;}
+	if(GetNativeString(2, id, 32) != SP_ERROR_NONE) {
+		PrintToServer("[TCR] Error - N_RegisterCustomRole failed at parameter 2!");
+		return -1;
+	}
 	
-	if(g_cvDebug.BoolValue){PrintToServer("[TCR] Debug - (\"%s\") N_RegisterCustomRole detected prototype version \"%d\".", id, ptVersion);}
+	if(g_cvDebug.BoolValue)
+		PrintToServer("[TCR] Debug - (\"%s\") N_RegisterCustomRole detected prototype version \"%d\".", id, ptVersion);
+		
 	switch(ptVersion)
 	{
 		case 1:
