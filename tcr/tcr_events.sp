@@ -31,7 +31,8 @@ void E_TCR_PreRoundStart(Event event, const char[] name, bool dontBroadcast)
 	//wipe all the registered roles
 	ClearCustomRoles();
 	//tell all the customrole plugins to register their roles
-	PrintToServer("[TCR] Calling Global Forward \"OnRegisterCustomRoles()\"...");
+	if(g_cvDebug.BoolValue)
+		PrintToServer("[TCR] Debug - Calling Global Forward \"OnRegisterCustomRoles()\"...");
 	Call_StartForward(g_RegisterCustomRolesForward);
 	Call_Finish();
 }

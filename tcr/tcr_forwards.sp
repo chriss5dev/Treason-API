@@ -40,7 +40,8 @@ Action TCR_OnClientPreAdminCheck(int client)
 	
 	if (g_bSendProxyAvailable)
     {
-		//PrintToServer("(TCR_OnClientPreAdminCheck -> g_bSendProxyAvailable==true)");
+		if(g_cvDebug.BoolValue)
+			PrintToServer("[TCR] Debug - Calling SendProxy_Hook for client %d (%N)...", client, client);
         // hook modelindex of clients
         SendProxy_Hook(client, "m_nModelIndex", Prop_Int, Proxy_OnModelIndex);
     }
@@ -96,15 +97,16 @@ void CheckNewPropPhysics(any ref)
 {
 	int entity = EntRefToEntIndex(ref);
 
-	if (entity == INVALID_ENT_REFERENCE || !IsValidEntity(entity)) {return;}
+	if (entity == INVALID_ENT_REFERENCE || !IsValidEntity(entity))
+		return;
 
 	char model[PLATFORM_MAX_PATH];
 	GetEntPropString(entity, Prop_Data, "m_ModelName", model, sizeof(model));
 
-	if (!StrEqual(model, "models/props_cluesystem/pole.mdl", false)) {return;}
-
-	HandlePoleEntity(entity);
+	if (!StrEqual(model, "models/props_cluesystem/pole.mdl", false))
+		return;
 
 	if(g_cvDebug.BoolValue)
-		PrintToServer("[TCR] Debug - Replaced pole model on entity %d", entity);
+		PrintToServer("[TCR] Debug - Calling HandlePoleEntity on entity %d...", entity);
+	HandlePoleEntity(entity);
 }

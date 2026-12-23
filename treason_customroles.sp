@@ -157,7 +157,8 @@ void ClearCustomRoles()
 	{
 		g_CustomRoles[i].id[0] = '\0';
 	}
-	PrintToServer("[TCR] Calling Global Forward \"OnClearCustomRoles()\"...");
+	if(g_cvDebug.BoolValue)
+		PrintToServer("[TCR] Debug - Calling Global Forward \"OnClearCustomRoles()\"...");
 	Call_StartForward(g_ClearRolesForward);
 	Call_Finish();
 }
@@ -466,7 +467,8 @@ int RegCustomRole //prototype v2
 				{PrintToServer("[TCR] Invalid model path in custom role \"%s\"! Register this custom role with poleModel \"default\" if you do not want to use a custom pole model!", id);}
 			}
 			
-			PrintToServer("[TCR] Custom role \"%s\" assigned to CustomRoleID %d.", id, i);
+			if(g_cvDebug.BoolValue)
+				PrintToServer("[TCR] Debug - Custom role \"%s\" assigned to CustomRoleID %d.", id, i);
 			return i;
 		}
 	}
@@ -487,15 +489,13 @@ void PrecacheClassModels(const char[] playerModel)
 		IsModelPrecached(lightPath)
 	&&	IsModelPrecached(mediumPath)
 	&&	IsModelPrecached(heavyPath)
-	)
-	{return;}
+	)	return;
 	else if
 	(
 		PrecacheModel(lightPath, true) == 0
 	||	PrecacheModel(mediumPath, true) == 0
 	||	PrecacheModel(heavyPath, true) == 0
-	)
-	{PrintToServer("[TCR] Invalid class model prefix path or missing .mdl files \"%s\"! Your prefix path should NOT end in .mdl and should be valid when \"_light.mdl\", \"_medium.mdl\", and \"_heavy.mdl\" are appended to the end.", playerModel);}
+	)	PrintToServer("[TCR] Invalid class model prefix path or missing .mdl files \"%s\"! Your prefix path should NOT end in .mdl and should be valid when \"_light.mdl\", \"_medium.mdl\", and \"_heavy.mdl\" are appended to the end.", playerModel);
 }
 
 Action Timer_HudCustomRoles(Handle timer)
@@ -950,7 +950,8 @@ int AssignCustomRoleToRandomClientCandidate(int customRoleIndex, int candidateCo
 	}
 	if(candidateCount == 0)
 	{
-		//PrintToServer("[TCR] No valid candidates for Custom Role Index %d.", customRoleIndex);
+		if(g_cvDebug.BoolValue)
+			PrintToServer("[TCR] Debug - No valid candidates for Custom Role Index %d.", customRoleIndex);
 		return -1;
 	}
 	
@@ -1110,13 +1111,13 @@ void HandlePoleEntity(int pole)
 {
 	//find the closest ragdoll to the pole
 	int ragdoll = FindClosestRagdollToEntity(pole);
-	if (ragdoll <= MaxClients || !IsValidEntity(ragdoll)) {return;}
+	if (ragdoll <= MaxClients || !IsValidEntity(ragdoll)) return;
 	//get the owner client of the ragdoll
 	int client = GetEntPropEnt(ragdoll, Prop_Send, "m_hOwnerEntity");
 	
 	//if custom role is valid
 	int customRoleIndex = GetClientCustomRoleIndex(client);
-	if(customRoleIndex < 1) {return;}
+	if(customRoleIndex < 1) return;
 	
 	//get customrole
 	CustomRole role;
@@ -1124,8 +1125,7 @@ void HandlePoleEntity(int pole)
 	
 	//if custom role has a poleModel
 	if(IsModelPrecached(role.poleModel))
-	//set the poleModel
-	{SetEntityModel(pole, role.poleModel);}
+		SetEntityModel(pole, role.poleModel);
 }
 
 void CheckForLastInnocent()
@@ -1134,7 +1134,7 @@ void CheckForLastInnocent()
 	// count the alive innocents, not including solos
 	for(int i = 1;i <= MaxClients; i++)
 	{
-		if(!IsClientInGame(i)) {continue;}
+		if(!IsClientInGame(i)) continue;
 		
 		any role = GetClientRole(i);
 		if(role == TR_Innocent || role == TR_Detective || role == TR_Doctor)
@@ -1222,9 +1222,10 @@ MRESReturn Detour_EndRound(Address pThis, DHookParam hParams)
 	int arg5 = DHookGetParam(hParams, 5);
 	int arg6 = DHookGetParam(hParams, 6);
 	
-	if(g_cvDebug.IntValue == 1)
-	{PrintToServer("[TCR] EndRound caught: this=%x winner=%d reason=%d, forceMapReset=%d switchTeams=%d dontAddScore=%d final=%d",
-		pThis, winner, reason, arg3, arg4, arg5, arg6);}
+	if(g_cvDebug.BoolValue) {
+		PrintToServer("[TCR] Debug - EndRound caught: this=%x winner=%d reason=%d, forceMapReset=%d switchTeams=%d dontAddScore=%d final=%d",
+		pThis, winner, reason, arg3, arg4, arg5, arg6);
+	}
 	
 	//start endround logic checks
 	int soloLastAlive = IsSurvivorSoloLastAlive();
@@ -1248,7 +1249,8 @@ MRESReturn Detour_EndRound(Address pThis, DHookParam hParams)
 			winner = winnerOverride;
 			winnerOverride = -1;
 		}
-		PrintToServer("[TCR] Calling Global Forward \"OnTreasonRoundEnd()\"...");
+		if(g_cvDebug.BoolValue)
+			PrintToServer("[TCR] Debug - Calling Global Forward \"OnTreasonRoundEnd()\"...");
 		Call_StartForward(g_RoundEndForward);
 		Call_PushCell(winner);
 		Call_PushCell(reason);
@@ -1258,7 +1260,8 @@ MRESReturn Detour_EndRound(Address pThis, DHookParam hParams)
 	else if (soloLastAlive != 0 && reason != 3) //if soloAlive and reason is NOT time
 	{
 		SoloWin(soloLastAlive);
-		PrintToServer("[TCR] Calling Global Forward \"OnTreasonRoundEnd()\"...");
+		if(g_cvDebug.BoolValue)
+			PrintToServer("[TCR] Debug - Calling Global Forward \"OnTreasonRoundEnd()\"...");
 		Call_StartForward(g_RoundEndForward);
 		Call_PushCell(winner);
 		Call_PushCell(reason);
@@ -1269,7 +1272,8 @@ MRESReturn Detour_EndRound(Address pThis, DHookParam hParams)
 	{
 		if(g_cvDataForceWinActive.IntValue == 0)
 		{
-			PrintToServer("[TCR] Calling Global Forward \"OnSoloStoppedRoundEnd()\"...");
+			if(g_cvDebug.BoolValue)
+				PrintToServer("[TCR] Debug - Calling Global Forward \"OnSoloStoppedRoundEnd()\"...");
 			Call_StartForward(g_SoloStoppedRoundEndForward);
 			Call_PushCell(soloAlive);
 			Call_Finish();
@@ -1303,9 +1307,9 @@ void AddFolderToDownloadsTable(const char[] path)
 {
     DirectoryListing dir = OpenDirectory(path);
 
-    if (dir == null)
+    if (dir == null && g_cvDebug.BoolValue)
     {
-        PrintToServer("[TCR] Failed to open specified directory: %s", path);
+        PrintToServer("[TCR] Debug - Failed to open specified directory: %s", path);
         return;
     }
 
@@ -1515,7 +1519,10 @@ Action Proxy_OnModelIndex(int entity, const char[] propname, int &iValue, int el
 					modelIndex = PrecacheModel("models/player/mafia_heavy.mdl");
 					iValue = modelIndex;
 				}
-				default: {PrintToServer("[TCR] ERROR! Proxy_OnModelIndex \"override model\" logic branch resulted in default inside of switch(class)."); return Plugin_Continue;}
+				default: {
+					PrintToServer("[TCR] Error - Proxy_OnModelIndex \"override model\" logic branch resulted in default inside of switch(class).");
+					return Plugin_Continue;
+				}
 			}
             
             // force the client to recieve the new version of iValue (model index)
