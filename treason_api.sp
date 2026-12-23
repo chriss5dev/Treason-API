@@ -39,7 +39,6 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max
 	RegPluginLibrary("TAPI");
 	CreateNatives();
 	TCR_CreateNatives();
-	
 	return APLRes_Success;
 }
 
