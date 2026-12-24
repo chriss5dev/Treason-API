@@ -42,12 +42,9 @@ void SDKSetup()
 {
     Handle gameConfig = LoadGameConfigFile("tapi");
     if (gameConfig == null)
-    {
         SetFailState("Failed to load gamedata file 'tapi.txt'");
-    }
 	
-	if(GameConfGetOffset(gameConfig, "DetectPlatform") != 0)
-	{
+	if(GameConfGetOffset(gameConfig, "DetectPlatform") != 0) {
 		PrintToServer("[TAPI] Windows Server Detected! Some features will be disabled!");
 		g_IsWindowsServer = true;
 	}
@@ -69,7 +66,6 @@ void SDKSetup()
 	
 	if(!g_IsWindowsServer)
 		SDKSetupLinuxOnly(gameConfig);
-
     delete gameConfig;
 }
 
@@ -113,12 +109,9 @@ void SDKSetupLinuxOnly(Handle gameConfig)
 MRESReturn DetourGetPseudoNameForPlayerIndex(Address pThis, DHookReturn hReturn, DHookParam hParams)
 {
     int client = hParams.Get(1);
-
-    if (1 <= client <= MaxClients && g_HasPseudoOverride[client])
-    {
+    if (1 <= client <= MaxClients && g_HasPseudoOverride[client]) {
         hReturn.Value = g_PseudoOverride[client];
         return MRES_Supercede;
     }
-
     return MRES_Ignored;
 }
