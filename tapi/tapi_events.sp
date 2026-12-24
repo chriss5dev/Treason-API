@@ -18,7 +18,7 @@ void E_RoundStart(Event event, const char[] name, bool dontBroadcast)
 
 Action E_RoundEnd(Event event, const char[] name, bool dontBroadcast)
 {
-	int enableDeathmatchMusic = g_cvEnableDeathmatchMusic.IntValue;
+	int enableDeathmatchMusic = g_cvEnableCarendLegacy.IntValue;
 	// event.GetInt("reason") == 2 (deathmatch round end)
 	if(!g_forceWinActive && event.GetInt("reason") == 2 && enableDeathmatchMusic == 0) {
 		int winner = event.GetInt("winner");

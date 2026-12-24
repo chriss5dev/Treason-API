@@ -55,7 +55,7 @@ void E_TCR_RoundStartPre(Event event, const char[] name, bool dontBroadcast)
 void E_TCR_RoundStartPost(Event event, const char[] name, bool dontBroadcast)
 {
 	TempDisableRatingPunishments();
-	ResetAllKarma();
+	//ResetAllKarma();
 	InitKillArrays();
 	
 	bool isCarnage = event.GetBool("iscarnage");
@@ -101,13 +101,13 @@ Action E_TCR_RoundEnd(Event event, const char[] name, bool dontBroadcast)
 		}
 		ClearClientCustomRoles();
 		ClearCustomRoles();
-		ResetAllKarma();
+		//ResetAllKarma();
 		OverrideAllKillCounts();
 		return Plugin_Changed;
 	}
 	ClearClientCustomRoles();
 	ClearCustomRoles();
-	ResetAllKarma();
+	//ResetAllKarma();
 	OverrideAllKillCounts();
 	return Plugin_Continue;
 }

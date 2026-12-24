@@ -446,7 +446,7 @@ any N_ForceEndRound(Handle plugin, int numParams)
 				SDKCall(g_hEndRoundCall, winner, endCondition, true, false, false, false);
 			}
 			case TE_Deathmatch: {
-				if(g_cvEnableDeathmatchMusic != null && g_cvEnableDeathmatchMusic.IntValue == 0)
+				if(g_cvEnableCarendLegacy != null && g_cvEnableCarendLegacy.IntValue == 0)
 				{
 					//validate winner client
 					if(winner <= 0 || winner > MaxClients || !IsClientInGame(winner)) {

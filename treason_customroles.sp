@@ -100,8 +100,10 @@ Action SayText(UserMsg msg_id, Handle msg, const int[] players, int playersNum, 
 		any role = GetClientRoleUnfiltered(client);
 		any killingRole = GetClientRoleUnfiltered(g_CurrentlyKillingClient);
 		
-		if(role == TR_Detective){role = TR_Innocent;}
-		if(killingRole == TR_Detective){killingRole = TR_Innocent;}
+		if(role == TR_Detective || role == TR_Doctor)
+			role = TR_Innocent;
+		if(killingRole == TR_Detective || killingRole == TR_Doctor)
+			killingRole = TR_Innocent;
 		
 		//CASES
 		//solo recieves killed_byteammate (all roles are enemies)
@@ -109,6 +111,10 @@ Action SayText(UserMsg msg_id, Handle msg, const int[] players, int playersNum, 
 		{
 			//replace message with enemy
 			CreateSayTextDeferred(client, "#Treason_Killed_ByEnemy");
+			
+			//undo "teammate" killer's karma deficit
+			ClientAddKarma(g_CurrentlyKillingClient, g_cvKarmaKillUnconfirmedTeammate.IntValue);
+			
 			return Plugin_Handled;
 		}
 		//innocent recieves killed_byteammate from solo (solo is not a teammate)
@@ -116,6 +122,10 @@ Action SayText(UserMsg msg_id, Handle msg, const int[] players, int playersNum, 
 		{
 			//replace message with enemy
 			CreateSayTextDeferred(client, "#Treason_Killed_ByEnemy");
+			
+			//undo "teammate" killer's karma deficit
+			ClientAddKarma(g_CurrentlyKillingClient, g_cvKarmaKillUnconfirmedTeammate.IntValue);
+			
 			return Plugin_Handled;
 		}
 		//innocent recieves killed_byinnocent from solo (solo is not an innocent)
@@ -123,6 +133,10 @@ Action SayText(UserMsg msg_id, Handle msg, const int[] players, int playersNum, 
 		{
 			//replace message with enemy
 			CreateSayTextDeferred(client, "#Treason_Killed_ByEnemy");
+			
+			//undo "innocent" killer's karma deficit
+			ClientAddKarma(g_CurrentlyKillingClient, g_cvKarmaKillConfirmedTeammate.IntValue); //it is likely that the victim is confirmed innocent based on the message (detective, doctor)
+			
 			return Plugin_Handled;
 		}
 	}
@@ -1021,17 +1035,6 @@ void TempDisableRatingPunishments()
 {
 	ServerCommand("t_rating_kill_teammate_innocents 0");
 	ServerCommand("t_rating_kill_teammate_traitors 0");
-}
-
-void ResetAllKarma()
-{
-	for (int client = 1; client <= MaxClients; client++)
-	{
-		if (!IsClientInGame(client))
-			continue;
-
-		SetClientKarma(client, 100);
-	}
 }
 
 int FindClosestRagdollToEntity(int ent)
