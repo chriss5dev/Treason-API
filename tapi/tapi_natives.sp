@@ -92,6 +92,21 @@ any N_SetClientKarma(Handle plugin, int numParams)
 	return false;
 }
 
+any N_ClientAddKarma(Handle plugin, int numParams)
+{
+	int client = GetNativeCell(1);
+	int karma = GetNativeCell(2);
+	if(!IsClientInGame(client))
+		return 0;
+	int newKarma = GetClientKarma(client)+karma;
+	if(newKarma < 50)
+		newKarma = 50;
+	if(newKarma > 100)
+		newKarma = 100;
+	SetClientKarma(client, newKarma);
+	return newKarma;
+}
+
 int N_IsClientZombie(Handle plugin, int numParams)
 {
 	if(g_PlayerResourceEntity == -1)

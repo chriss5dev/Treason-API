@@ -2808,7 +2808,8 @@ SetClientRevealed
 GetClientRoleUnfiltered
 OnTreasonRoundEnd
 GetCustomRoleIsConfirmed
-SetCustomRoleIsConfirmed</Keywords>
+SetCustomRoleIsConfirmed
+AddClientKarma</Keywords>
             <Keywords name="Keywords6">TRole_Unassigned TR_None
  TRole_Innocent  TR_Innocent
  TRole_Traitor  TR_Traitor

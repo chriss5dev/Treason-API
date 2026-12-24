@@ -164,9 +164,20 @@ Returns true on success.
 
 @param client				The target client index.
 @param karma				The desired karma to set, as an integer.
-@return					Returns false boolean if client index is invalid.
+@return					Returns false if client index is invalid.
 */
 native any SetClientKarma(int client, int karma);
+
+/* 
+Adds karma to a client.
+Returns 0 if client index is invalid.
+Returns the new karma value if successful.
+
+@param client				The target client index.
+@param karma				The desired karma to add, as an integer.
+@return					Returns the new karma value if successful, false on invalid client.
+*/
+native any AddClientKarma(int client, int karma);
 
 /* 
 Returns int 1 if client index is a zombie.
