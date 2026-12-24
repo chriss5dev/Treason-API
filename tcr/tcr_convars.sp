@@ -8,14 +8,16 @@ ConVar g_cvMaxCustomRolesSolo;
 ConVar g_cvAction1Key;
 ConVar g_cvDataForceWinActive;
 ConVar g_cvIgnoreWinConditions;
-ConVar g_cvKarmaKillConfirmedTeammate = FindConVar("t_karma_kill_confirmed_teammate");
-ConVar g_cvKarmaKillUnconfirmedTeammate = FindConVar("t_karma_kill_unconfirmed_teammate");
+ConVar g_cvKarmaKillConfirmedTeammate;
+ConVar g_cvKarmaKillUnconfirmedTeammate;
 
 void TCR_CreateConVars()
 {
 	g_cvDebug = CreateConVar("tapi_debug", "1", "Displays extra debugging messages in the server console when set to 1. Primarily intended for custom role development.");
 	g_cvEnableCarendLegacy = FindConVar("tapi_enablecarendlegacy");
 	g_cvIgnoreWinConditions = FindConVar("mp_ignore_round_win_conditions");
+	g_cvKarmaKillConfirmedTeammate = FindConVar("t_karma_kill_confirmed_teammate");
+	g_cvKarmaKillUnconfirmedTeammate = FindConVar("t_karma_kill_unconfirmed_teammate");
 	
 	g_cvDataForceWinActive = CreateConVar("tapi_data_g_forceWinActive", "0", "Provides the sate of g_forceWinActive to other plugins.", FCVAR_SPONLY);
 
