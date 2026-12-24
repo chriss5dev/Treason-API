@@ -12,6 +12,7 @@ void CreateNatives()
 	CreateNative("GetClientScoreboardKarma", N_GetClientScoreboardKarma);
 	CreateNative("GetClientKarma", N_GetClientKarma);
 	CreateNative("SetClientKarma", N_SetClientKarma);
+	CreateNative("AddClientKarma", N_AddClientKarma);
 	CreateNative("IsClientZombie", N_IsClientZombie);
 	CreateNative("SetClientZombie", N_SetClientZombie);
 	CreateNative("IsClientRevealed", N_IsClientRevealed);
@@ -92,7 +93,7 @@ any N_SetClientKarma(Handle plugin, int numParams)
 	return false;
 }
 
-any N_ClientAddKarma(Handle plugin, int numParams)
+any N_AddClientKarma(Handle plugin, int numParams)
 {
 	int client = GetNativeCell(1);
 	int karma = GetNativeCell(2);
