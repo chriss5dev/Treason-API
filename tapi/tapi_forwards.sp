@@ -31,6 +31,16 @@ public Action OnClientPreAdminCheck(int client)
 
 public void OnClientPutInServer(int client)
 {
+	
+	if(g_cvRestartGameOnPlayerJoinBots.IntValue == 1 )
+	{
+		int players = 0;
+		for(int client = 1; client <= MaxClients; client++)
+			if(IsClientInGame(client) && !IsFakeClient(client))
+				players++;
+		if(players == 1)
+			ServerCommand("mp_restartgame 3");
+	}
 	TCR_OnClientPutInServer(client);
 }
 
