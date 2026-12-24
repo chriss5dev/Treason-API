@@ -113,7 +113,7 @@ Action SayText(UserMsg msg_id, Handle msg, const int[] players, int playersNum, 
 			CreateSayTextDeferred(client, "#Treason_Killed_ByEnemy");
 			
 			//undo "teammate" killer's karma deficit
-			ClientAddKarma(g_CurrentlyKillingClient, g_cvKarmaKillUnconfirmedTeammate.IntValue);
+			AddClientKarma(g_CurrentlyKillingClient, g_cvKarmaKillUnconfirmedTeammate.IntValue);
 			
 			return Plugin_Handled;
 		}
@@ -124,7 +124,7 @@ Action SayText(UserMsg msg_id, Handle msg, const int[] players, int playersNum, 
 			CreateSayTextDeferred(client, "#Treason_Killed_ByEnemy");
 			
 			//undo "teammate" killer's karma deficit
-			ClientAddKarma(g_CurrentlyKillingClient, g_cvKarmaKillUnconfirmedTeammate.IntValue);
+			AddClientKarma(g_CurrentlyKillingClient, g_cvKarmaKillUnconfirmedTeammate.IntValue);
 			
 			return Plugin_Handled;
 		}
@@ -135,7 +135,7 @@ Action SayText(UserMsg msg_id, Handle msg, const int[] players, int playersNum, 
 			CreateSayTextDeferred(client, "#Treason_Killed_ByEnemy");
 			
 			//undo "innocent" killer's karma deficit
-			ClientAddKarma(g_CurrentlyKillingClient, g_cvKarmaKillConfirmedTeammate.IntValue); //it is likely that the victim is confirmed innocent based on the message (detective, doctor)
+			AddClientKarma(g_CurrentlyKillingClient, g_cvKarmaKillConfirmedTeammate.IntValue); //it is likely that the victim is confirmed innocent based on the message (detective, doctor)
 			
 			return Plugin_Handled;
 		}
