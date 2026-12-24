@@ -35,8 +35,8 @@ public void OnClientPutInServer(int client)
 	if(g_cvRestartGameOnPlayerJoinBots.IntValue == 1 )
 	{
 		int players = 0;
-		for(int client = 1; client <= MaxClients; client++)
-			if(IsClientInGame(client) && !IsFakeClient(client))
+		for(int i = 1; i <= MaxClients; i++)
+			if(IsClientInGame(i) && !IsFakeClient(i))
 				players++;
 		if(players == 1)
 			ServerCommand("mp_restartgame 3");
