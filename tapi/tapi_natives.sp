@@ -122,10 +122,8 @@ any N_SetClientZombie(Handle plugin, int numParams)
 		switch(GetClientRole(client)) {
 			case TR_Innocent, TR_Detective, TR_Doctor:
 				SetClientRole(client, TR_Innocent);
-				break;
 			case TR_Traitor:
 				SetClientRole(client, TR_Traitor);
-				break;
 		}
 		return true;
 	}
