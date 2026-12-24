@@ -29,9 +29,6 @@ public Action OnClientPreAdminCheck(int client)
 
 public void OnClientPutInServer(int client)
 {
-	if(g_cvRestartGameOnPlayerJoinBots.IntValue == 1 )
-		if(ClientCount() == 1)
-			ServerCommand("mp_restartgame 3");
 	TCR_OnClientPutInServer(client);
 }
 
