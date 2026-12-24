@@ -12,8 +12,6 @@ public void OnClientConnected(int client)
 public void OnClientDisconnect(int client)
 {
 	g_HasPseudoOverride[client] = false;
-	if(ClientCount() <= 1)
-        KickFakeClients();
 	TCR_OnClientDisconnect(client);
 }
 
