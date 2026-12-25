@@ -715,7 +715,7 @@ void AssignCustomRoles()
 	for(int i = 1;i <= MaxClients; i++)
 	{
 		//if client is valid for role assign
-		if(IsClientInGame(i) && GetClientState(i) == 0)
+		if(IsClientInGame(i) && GetClientState(i) == 0 && !IsFakeClient(i))
 		{
 			//add this player to the playercount
 			countPlayers++;
