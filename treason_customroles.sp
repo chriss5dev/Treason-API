@@ -1262,13 +1262,13 @@ MRESReturn Detour_EndRound(Address pThis, DHookParam hParams)
 	}
 	else if (soloLastAlive != 0 && reason != 3) //if soloAlive and reason is NOT time
 	{
-		SoloWin(soloLastAlive);
 		if(g_cvDebug.BoolValue)
 			PrintToServer("[TCR] Debug - Calling Global Forward \"OnTreasonRoundEnd()\"...");
 		Call_StartForward(g_RoundEndForward);
 		Call_PushCell(winner);
 		Call_PushCell(reason);
 		Call_Finish();
+		SoloWin(soloLastAlive);
 		return MRES_Supercede;
 	}
 	else if(soloAlive != 0 && reason == 1) //if soloAlive and reason is teamwin and theres no forcewin
@@ -1303,6 +1303,13 @@ MRESReturn Detour_EndRound(Address pThis, DHookParam hParams)
 		
 		return MRES_Supercede;
 	}
+	
+	if(g_cvDebug.BoolValue)
+		PrintToServer("[TCR] Debug - Calling Global Forward \"OnTreasonRoundEnd()\"...");
+	Call_StartForward(g_RoundEndForward);
+	Call_PushCell(winner);
+	Call_PushCell(reason);
+	Call_Finish();
 	return MRES_Ignored;
 }
 
