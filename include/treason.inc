@@ -2,7 +2,7 @@
   #endinput
 #endif
 #define treason_api_included
-
+#define T_MAXPLAYERS 20
 #include <treason_textpositions>
 
 // Assigns role integers to a readable format
