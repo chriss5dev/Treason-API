@@ -11,6 +11,8 @@ void TCR_HookEvents()
 	HookEvent("ability_revive_used", E_TCR_Revive, EventHookMode_Post);
 	HookEvent("last_innocent", E_TCR_LastInnocent, EventHookMode_Pre);
 	HookEvent("player_class", E_TCR_PlayerChangeClass, EventHookMode_Post);
+	HookEvent("player_death", E_TCR_PlayerDeath, EventHookMode_Post);
+	HookEvent("clues_spawn", E_TCR_CluesSpawn);
 	//HookEvent("ability_resus_detective_used", E_TCR_ResuscitateDetective);
 	//HookEvent("ability_resuscitate_used", E_TCR_Resuscitate);
 }
@@ -190,4 +192,15 @@ void E_TCR_PlayerChangeClass(Event event, const char[] name, bool dontBroadcast)
 	if(!IsClientInGame(client)) {return;}
 	
 	g_ClientClasses[client] = newClass;
+}
+
+void E_TCR_PlayerDeath(Event event, const char[] name, bool dontBroadcast)
+{
+	int userid = event.GetInt("userid");
+	CreateTimer(0.1, Timer_HandleClientDeath, userid);
+}
+
+void E_TCR_CluesSpawn(Event event, const char[] name, bool dontBroadcast)
+{
+	InitAllCustomRoleAbilitiesAndGadgets();
 }

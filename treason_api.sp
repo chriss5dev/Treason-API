@@ -13,8 +13,8 @@ int g_DetectiveIndex = -1;
 int g_DoctorIndex = -1;
 bool g_IsCarnage = false;
 bool g_IsCarnagePreRound = false;
-bool g_HasPseudoOverride[MAXPLAYERS + 1];
-int g_PseudoOverride[MAXPLAYERS + 1];
+bool g_HasPseudoOverride[T_MAXPLAYERS];
+int g_PseudoOverride[T_MAXPLAYERS];
 
 #include "tapi/tapi_sdk.sp"
 #include "tapi/tapi_convars.sp"

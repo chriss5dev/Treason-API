@@ -13,14 +13,14 @@
 bool g_bSendProxyAvailable = false;
 
 //kills data storage
-int g_CorrectKills[MAXPLAYERS+1];
-int g_IncorrectKills[MAXPLAYERS+1];
+int g_CorrectKills[T_MAXPLAYERS];
+int g_IncorrectKills[T_MAXPLAYERS];
 
 CustomRole g_CustomRoles[MAXCUSTOMROLES];
-int g_ClientRoles[MAXPLAYERS+1];
-int g_ClientClasses[MAXPLAYERS+1];
-bool g_TempDisabledClients[MAXPLAYERS+1];
-bool g_RecentlySelectedSoloClients[MAXPLAYERS+1];
+int g_ClientRoles[T_MAXPLAYERS];
+int g_ClientClasses[T_MAXPLAYERS];
+bool g_TempDisabledClients[T_MAXPLAYERS];
+bool g_RecentlySelectedSoloClients[T_MAXPLAYERS];
 int g_CurrentlyDyingClient = -1;
 int g_CurrentlyKillingClient = -1;
 bool g_bDisableEndRoundDetour = false;
@@ -76,9 +76,6 @@ Action OnTakeDamage(int victim, int &attacker, int &inflictor, float &damage, in
 			g_CurrentlyKillingClient = attacker;
 			IncrementKillCount(attacker, victim);
 		}
-		
-		int user = GetClientUserId(victim);
-		CreateTimer(0.1, Timer_HandleClientDeath, user);
 	}
 	
 	return Plugin_Continue;
@@ -606,27 +603,15 @@ void InitClientCustomRole(int client)
 			SetClientRoleID(client, 1);
 		}
 		
+		//ABILITIES AND GADGETS ARE INITIALIZED FROM tcr_events.sp `E_TCR_CluesSpawn` since TAPI 2.0
+		// E_TCR_CluesSpawn triggers InitAllCustomRoleAbilitiesAndGadgets()
+		
 		//set class if desired
 		if(role.underlyingClass != TC_None)
 		{SetEntProp(client, Prop_Send, "m_iClass", role.underlyingClass);}
 		
 		//display ui elements
 		DisplayCustomRoleText(client, role);
-		//discard unwanted abilities and gadgets
-		if(role.discardRoleAbilities)
-		{ResetClientAbilities(client);}
-		if(role.discardRoleGadgets)
-		{ResetClientGadgets(client);}
-		
-		if(role.keepClassAbility)
-		{GiveClassAbility(client);}
-		
-		//add desired abilities and gadgets
-		AddClientAbility(client, role.abilities[0]);
-		AddClientAbility(client, role.abilities[1]);
-		AddClientAbility(client, role.abilities[2]);
-		AddClientGadget(client, role.gadgets[0]);
-		AddClientGadget(client, role.gadgets[1]);
 		
 		//set playerModel
 		char currentModel[PLATFORM_MAX_PATH];
@@ -643,6 +628,37 @@ void InitClientCustomRole(int client)
 			}
 		}
 	}
+}
+
+void InitAllCustomRoleAbilitiesAndGadgets()
+{
+	for(int i = 1; i <= MaxClients; i++)
+	{
+		int customRoleIndex = GetClientCustomRoleIndex(i);
+		if(IsCustomRoleValid(customRoleIndex))
+			InitClientCustomRoleAbilitiesAndGadgets(i, customRoleIndex);
+	}
+}
+
+void InitClientCustomRoleAbilitiesAndGadgets(int client, int customRoleIndex)
+{
+	CustomRole role;
+	role = g_CustomRoles[customRoleIndex];
+	
+	if(role.discardRoleAbilities)
+		ResetClientAbilities(client);
+	if(role.discardRoleGadgets)
+		ResetClientGadgets(client);
+	
+	if(role.keepClassAbility)
+		GiveClassAbility(client);
+	
+	//add desired abilities and gadgets
+	AddClientAbility(client, role.abilities[0]);
+	AddClientAbility(client, role.abilities[1]);
+	AddClientAbility(client, role.abilities[2]);
+	AddClientGadget(client, role.gadgets[0]);
+	AddClientGadget(client, role.gadgets[1]);
 }
 
 void InitClientCustomRoleHealth(int client)
@@ -703,9 +719,9 @@ void AssignCustomRoles()
 	if(maxCustomTraitors == 0 && maxCustomInnocents == 0 && maxCustomSolos == 0)
 	{return;}
 
-	int validInnocents[MAXPLAYERS+1];
+	int validInnocents[T_MAXPLAYERS];
 	int countInnocents = 0; //numerical count
-	int validTraitors[MAXPLAYERS+1];
+	int validTraitors[T_MAXPLAYERS];
 	int countTraitors = 0; //numerical count
 	int countPlayers = 0; //numerical count
 	bool detectiveExists = false;
@@ -970,12 +986,12 @@ int AssignCustomRoleToRandomClientCandidate(int customRoleIndex, int candidateCo
 	}
 	
 	//make an array that only includes the valid clients
-	int validCandidates[MAXPLAYERS+1];
+	int validCandidates[T_MAXPLAYERS];
 	int validCount = 0;
 	for(int c = 0; c < candidateCount; c++)
 	{
 		int client = candidates[c];
-		if(client > 0 && IsClientInGame(client) && !IsFakeClient(client))
+		if(client > 0 && IsClientInGame(client))
 		{
 			validCandidates[validCount] = client;
 			validCount++;
@@ -1074,10 +1090,11 @@ int FindClosestRagdollToEntity(int ent)
 	return closestRagdoll;
 }
 
-Action Timer_HandleClientDeath(Handle timer, any client)
+Action Timer_HandleClientDeath(Handle timer, any userid)
 {
-	g_TempDisabledClients[GetClientOfUserId(client)] = true;
-	HandleClientRagdoll(GetClientOfUserId(client));
+	int client = GetClientOfUserId(userid);
+	g_TempDisabledClients[client] = true;
+	HandleClientRagdoll(client);
 	CheckForLastInnocent();
 	CheckForUnnaturalWin();
 	return Plugin_Stop;
@@ -1159,16 +1176,13 @@ int IsSurvivorSoloAlive()
 {
 	for(int i = 1;i <= MaxClients; i++)
 	{
-		if(!IsClientInGame(i)) {continue;}
+		if(!IsClientInGame(i)) continue;
+		if(GetClientState(i) != TS_Default) continue;
+		if(GetClientRole(i) != TR_Solo) continue;
 		
 		int cr = GetClientCustomRoleIndex(i);
-		if(IsCustomRoleValid(cr) && GetClientRole(i) == TR_Solo)
-		{
-			if(g_CustomRoles[cr].winIfLastAlive)
-			{
-				return i;
-			}
-		}
+		if(IsCustomRoleValid(cr) && g_CustomRoles[cr].winIfLastAlive)
+			return i;
 	}
 	return 0;
 }
@@ -1195,7 +1209,7 @@ int IsSurvivorSoloLastAlive()
 		}
 	}
 	if(playerCount == 1 && survivorAlive != 0)
-	{return survivorAlive;}
+		return survivorAlive;
 	
 	return 0;
 }
