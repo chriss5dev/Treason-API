@@ -75,10 +75,26 @@ Action OnTakeDamage(int victim, int &attacker, int &inflictor, float &damage, in
 			g_CurrentlyDyingClient = victim;
 			g_CurrentlyKillingClient = attacker;
 			IncrementKillCount(attacker, victim);
+			TryUpdateSoloClientKarma();
 		}
 	}
 	
 	return Plugin_Continue;
+}
+
+void TryUpdateSoloClientKarma()
+{
+	if(g_CurrentlyDyingClient == g_CurrentlyKillingClient)
+		return;
+	
+	treasonRole killingRole = GetClientRole(g_CurrentlyKillingClient);
+	if(killingRole != TR_Solo)
+		return;
+		
+	treasonRole dyingRole = GetClientRole(g_CurrentlyDyingClient);
+	if(dyingRole == TR_Doctor || dyingRole == TR_Detective)
+		AddClientKarma(g_CurrentlyKillingClient, -g_cvKarmaKillConfirmedTeammate.IntValue);
+	else AddClientKarma(g_CurrentlyKillingClient, -g_cvKarmaKillUnconfirmedTeammate.IntValue);
 }
 
 
@@ -108,10 +124,6 @@ Action SayText(UserMsg msg_id, Handle msg, const int[] players, int playersNum, 
 		{
 			//replace message with enemy
 			CreateSayTextDeferred(client, "#Treason_Killed_ByEnemy");
-			
-			//undo "teammate" killer's karma deficit
-			AddClientKarma(g_CurrentlyKillingClient, g_cvKarmaKillUnconfirmedTeammate.IntValue);
-			
 			return Plugin_Handled;
 		}
 		//innocent recieves killed_byteammate from solo (solo is not a teammate)
@@ -119,10 +131,6 @@ Action SayText(UserMsg msg_id, Handle msg, const int[] players, int playersNum, 
 		{
 			//replace message with enemy
 			CreateSayTextDeferred(client, "#Treason_Killed_ByEnemy");
-			
-			//undo "teammate" killer's karma deficit
-			AddClientKarma(g_CurrentlyKillingClient, g_cvKarmaKillUnconfirmedTeammate.IntValue);
-			
 			return Plugin_Handled;
 		}
 		//innocent recieves killed_byinnocent from solo (solo is not an innocent)
@@ -130,10 +138,6 @@ Action SayText(UserMsg msg_id, Handle msg, const int[] players, int playersNum, 
 		{
 			//replace message with enemy
 			CreateSayTextDeferred(client, "#Treason_Killed_ByEnemy");
-			
-			//undo "innocent" killer's karma deficit
-			AddClientKarma(g_CurrentlyKillingClient, g_cvKarmaKillConfirmedTeammate.IntValue); //it is likely that the victim is confirmed innocent based on the message (detective, doctor)
-			
 			return Plugin_Handled;
 		}
 	}
@@ -1090,7 +1094,7 @@ int FindClosestRagdollToEntity(int ent)
 	return closestRagdoll;
 }
 
-Action Timer_HandleClientDeath(Handle timer, any userid)
+Action Timer_HandleClientKilled(Handle timer, any userid)
 {
 	int client = GetClientOfUserId(userid);
 	g_TempDisabledClients[client] = true;
@@ -1171,10 +1175,10 @@ void CheckForLastInnocent()
 	}
 }
 
-// returns true if any solo role with winIfLastAlive is alive
+// returns client if any solo role with winIfLastAlive is alive
 int IsSurvivorSoloAlive()
 {
-	for(int i = 1;i <= MaxClients; i++)
+	for(int i = 1; i <= MaxClients; i++)
 	{
 		if(!IsClientInGame(i)) continue;
 		if(GetClientState(i) != TS_Default) continue;
