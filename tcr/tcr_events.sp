@@ -206,7 +206,8 @@ void E_TCR_PlayerDeath(Event event, const char[] name, bool dontBroadcast)
 	int attacker = GetClientOfUserId(attackerId);
 	if(attacker < 1 || attacker > MaxClients || attacker == user) // suicide
 		return;
-	CreateTimer(0.1, Timer_HandleClientKilled, userid);
+	if(!IsFakeClient(user))
+		CreateTimer(0.1, Timer_HandleClientKilled, userid);
 }
 
 void E_TCR_CluesSpawn(Event event, const char[] name, bool dontBroadcast)
