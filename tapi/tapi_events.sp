@@ -41,10 +41,6 @@ void E_PreRoundStart(Event event, const char[] name, bool dontBroadcast)
 	g_DoctorIndex = 0;
 	g_IsCarnagePreRound = event.GetBool("iscarnage");
 	g_IsCarnage = false;
-	
-	for(int i = 1; i <= MaxClients; i++) {
-		ClientCommand(i, "snd_restart");
-	}
 }
 
 void E_PlayerDeath(Event event, const char[] name, bool dontBroadcast)

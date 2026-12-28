@@ -1,6 +1,9 @@
 public void OnMapStart()
 {
     g_PlayerResourceEntity = GetPlayerResourceEntity();
+	for(int i = 1; i <= MaxClients; i++)
+		if(IsClientInGame(i))
+			ClientCommand(i, "snd_restart");
 	TCR_OnMapStart();
 }
 
@@ -29,6 +32,7 @@ public Action OnClientPreAdminCheck(int client)
 
 public void OnClientPutInServer(int client)
 {
+	ClientCommand(client, "snd_restart");
 	TCR_OnClientPutInServer(client);
 }
 
