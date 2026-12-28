@@ -1098,7 +1098,6 @@ Action Timer_HandleClientKilled(Handle timer, any userid)
 {
 	int client = GetClientOfUserId(userid);
 	g_TempDisabledClients[client] = true;
-	HandleClientRagdoll(client);
 	CheckForLastInnocent();
 	CheckForUnnaturalWin();
 	return Plugin_Stop;
