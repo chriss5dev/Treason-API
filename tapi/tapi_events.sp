@@ -2,7 +2,7 @@ void HookEvents()
 {
 	HookEvent("round_start", E_RoundStart);
 	HookEvent("round_end", E_RoundEnd, EventHookMode_Pre);
-	HookEvent("preround_start", E_PreRoundStart);
+	HookEvent("preround_start", E_PreRoundStart, EventHookMode_Pre);
 	HookEvent("player_death", E_PlayerDeath);
 	HookEvent("ability_resus_detective_used", E_ResuscitateDetective);
 	HookEvent("ability_resuscitate_used", E_Resuscitate);
